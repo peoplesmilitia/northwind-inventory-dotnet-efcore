@@ -54,6 +54,18 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 				result.AddError(new Error("CustomerNotFound", $"Customer with ID {customerId} not found."));
 				return result;
 			}
+
+			var products = new List<Product>();
+			foreach (var item in items)
+			{
+				var product = await _context.Products.FindAsync(item.ProductId);
+				if (product is null)
+				{
+					result.AddError(new Error("ProductNotFound", $"Product with ID {item.ProductId} not found"));
+					return result;
+				}
+				products.Add(product);
+			}
 		}
 		catch (Exception ex)
 		{
