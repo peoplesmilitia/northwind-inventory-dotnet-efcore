@@ -23,33 +23,33 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
         if (lines.Count == 0)
             return result.AddError(new Error("EmptyReturn", "Add at least one product to return."));
         // Invalid quantity check,cannot be 0 or less
-        foreach (var item in lines)
+        foreach (var returnLine in lines)
         {
-            if (item.Quantity <= 0)
-                return result.AddError(new Error("InvalidQuantity", $"Product {item.ProductId}: quantity must be at least 1."));
+            if (returnLine.Quantity <= 0)
+                return result.AddError(new Error("InvalidQuantity", $"Product {returnLine.ProductId}: quantity must be at least 1."));
         }
         // Duplicate line check
-        var seenLine = new HashSet<int>();
-        foreach (var line in lines)
+        var seenReturnProductIds = new HashSet<int>();
+        foreach (var returnLine in lines)
         {
-            if (!seenLine.Add(line.ProductId))
-                return result.AddError(new Error("DuplicateProduct", $"Product {line.ProductId}: appears more than once."));
+            if (!seenReturnProductIds.Add(returnLine.ProductId))
+                return result.AddError(new Error("DuplicateProduct", $"Product {returnLine.ProductId}: appears more than once."));
         }
         // Empty order check
-        var order = await _context.Orders
-            .Include(o => o.OrderDetails)
+        var existingOrderSnapshot = await _context.Orders
+            .Include(existingOrder => existingOrder.OrderDetails)
             .AsNoTracking()
-            .FirstOrDefaultAsync(o => o.Id == orderId);
+            .FirstOrDefaultAsync(existingOrder => existingOrder.Id == orderId);
 
-        if (order is not null)
+        if (existingOrderSnapshot is not null)
         {
-            var orderActiveLines = order.OrderDetails.Where(d => !d.IsRemoved).ToList();
+            var existingActiveLinesSnapshot = existingOrderSnapshot.OrderDetails.Where(existingLine => !existingLine.IsRemoved).ToList();
 
-            if (orderActiveLines.Count > 0)
+            if (existingActiveLinesSnapshot.Count > 0)
             {
-                bool wouldEmpty = orderActiveLines.All(orderLine =>
-                                        lines.Any(l => l.ProductId == orderLine.ProductId
-                                                   && l.Quantity >= orderLine.Quantity
+                bool wouldEmpty = existingActiveLinesSnapshot.All(existingLine =>
+                                        lines.Any(returnLine => returnLine.ProductId == existingLine.ProductId
+                                                   && returnLine.Quantity >= existingLine.Quantity
                                             ));
                 if (wouldEmpty)
                 {
@@ -66,61 +66,71 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
         {
             transaction = await _context.Database.BeginTransactionAsync();
 
-            var orderWithLines = await _context.Orders
-                .Include(o => o.OrderDetails)
-                .FirstOrDefaultAsync(o => o.Id == orderId);
+            var existingOrder = await _context.Orders
+                .Include(order => order.OrderDetails)
+                .FirstOrDefaultAsync(order => order.Id == orderId);
 
 
-            if (orderWithLines is null)
+            if (existingOrder is null)
             {
                 return result.AddError(new Error("OrderNotFound", $"Order {orderId} does not exist"));
             }
 
-            var orderWithActiveLines = orderWithLines?.OrderDetails.Where(d => !d.IsRemoved).ToList() ?? [];
+            var existingActiveLines = existingOrder?.OrderDetails.Where(existingLine => !existingLine.IsRemoved).ToList() ?? [];
 
-            foreach (var line in lines)
+            foreach (var returnLine in lines)
             {
-                var matchingProductOnOrder = orderWithActiveLines.FirstOrDefault(a => a.ProductId == line.ProductId);
+                var existingOrderLine = existingActiveLines.FirstOrDefault(existingLine => existingLine.ProductId == returnLine.ProductId);
 
-                if (matchingProductOnOrder == null)
+                if (existingOrderLine == null)
                 {
                     _context.ChangeTracker.Clear();
-                    return result.AddError(new Error("ProductNotOnOrder", $"Item with Id {line.ProductId} not on this order"));
+                    return result.AddError(new Error("ProductNotOnOrder", $"Item with Id {returnLine.ProductId} not on this order"));
                 }
 
-                if (line.Quantity > matchingProductOnOrder.Quantity)
+                if (returnLine.Quantity > existingOrderLine.Quantity)
                 {
                     _context.ChangeTracker.Clear();
-                    return result.AddError(new Error("ReturnExceedsOrdered", $"Cannot return more quantity for item with id {line.ProductId} than ordered."));
+                    return result.AddError(new Error("ReturnExceedsOrdered", $"Cannot return more quantity for item with id {returnLine.ProductId} than ordered."));
                 }
 
-                var productToBeReturned = await _context.Products.FindAsync(line.ProductId);
+                var returnedProduct = await _context.Products.FindAsync(returnLine.ProductId);
 
-                if (productToBeReturned == null)
+                if (returnedProduct == null)
                 {
                     _context.ChangeTracker.Clear();
-                    return result.AddError(new Error("ProductNotOnOrder", $"Item with Id {line.ProductId} not on this order"));
+                    return result.AddError(new Error("ProductNotOnOrder", $"Item with Id {returnLine.ProductId} not on this order"));
                 }
 
-                matchingProductOnOrder.Quantity -= line.Quantity;
+                existingOrderLine.Quantity -= returnLine.Quantity;
 
-                if (matchingProductOnOrder.Quantity == 0)
-                    matchingProductOnOrder.IsRemoved = true;
+                if (existingOrderLine.Quantity == 0)
+                    existingOrderLine.IsRemoved = true;
 
-                productToBeReturned.UnitsInStock += line.Quantity;
-
+                returnedProduct.UnitsInStock += returnLine.Quantity;
 
             }
+            OrderTotals.Recalculate(existingOrder);
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return result.WithValue(existingOrder);
+
         }
         catch (Exception ex)
         {
+            await RollbackSafelyAsync(transaction);
 
+            _context.ChangeTracker.Clear();
+
+            return result.AddError(new Error("Internal", $"Saving the order failed: {ex.Message}"));
         }
+
         finally
         {
-
+            if (transaction is not null) await transaction.DisposeAsync();
         }
-        return result;
     }
 
     /// <summary>
@@ -134,5 +144,20 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
         // TODO: Read the rows from the database
         result.AddError(new Error("NotImplemented", "Return/refund data page not yet implemented."));
         return result;
+    }
+
+    // Rolls back without throwing: a failed rollback must not replace the error the catch returns.
+    // Disposing the transaction in finally still ends it.
+    private static async Task RollbackSafelyAsync(IDbContextTransaction? transaction)
+    {
+        if (transaction is null) return;
+        try
+        {
+            await transaction.RollbackAsync();
+        }
+        catch (Exception)
+        {
+            // Keep the caller's error: its catch returns that next
+        }
     }
 }
