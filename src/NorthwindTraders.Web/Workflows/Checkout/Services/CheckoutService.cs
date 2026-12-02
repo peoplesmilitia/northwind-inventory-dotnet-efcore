@@ -26,6 +26,13 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 				return result;
 			}
 
+			var productIds = items.Select(i => i.ProductId).ToList();
+			if (productIds.Distinct().Count() != productIds.Count)
+			{
+				result.AddError(new Error("DuplicateProduct", "A product can only appear once in the cart."));
+				return result;
+			}
+
 			result.AddError(new Error("NotImplemented", "Checkout not yet implemented."));
 			return result;
 		}
