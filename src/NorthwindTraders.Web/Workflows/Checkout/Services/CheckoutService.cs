@@ -64,6 +64,13 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 					result.AddError(new Error("ProductNotFound", $"Product with ID {item.ProductId} not found"));
 					return result;
 				}
+
+				if (item.Quantity > product.UnitsInStock)
+				{
+					result.AddError(new Error("InsufficientStock",
+						$"Not enough stock for {product.Name} (#{product.Id}). Requested: {item.Quantity}, Available: {product.UnitsInStock}."));
+					return result;
+				}
 				products.Add(product);
 			}
 		}
