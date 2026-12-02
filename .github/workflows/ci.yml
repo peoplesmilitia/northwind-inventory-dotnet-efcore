@@ -1,0 +1,49 @@
+name: Lab 3 CI
+
+on:
+  push:
+    branches: [ main, 'feature/**' ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '10.0.201'
+
+    - name: Restore dependencies
+      run: dotnet restore
+
+    - name: Build
+      run: dotnet build --no-restore --warnaserror
+
+    - name: Run visible tests
+      # Also prints a pass/fail table at the end of this step and on the run summary page
+      # (.github/scripts/test-summary.sh). The build and test output above it is folded.
+      run: |
+        set +e
+        echo "::group::Build and test output (expand for details)"
+        dotnet test tests/NorthwindTraders.Tests/ --no-build --verbosity quiet --logger "console;verbosity=detailed" 2>&1 | tee test-output.txt
+        code=${PIPESTATUS[0]}
+        echo "::endgroup::"
+        bash .github/scripts/test-summary.sh "Visible tests" test-output.txt
+        exit $code
+
+    - name: Run student tests
+      # Also prints a pass/fail table at the end of this step and on the run summary page
+      # (.github/scripts/test-summary.sh). The build and test output above it is folded.
+      run: |
+        set +e
+        echo "::group::Build and test output (expand for details)"
+        dotnet test tests/NorthwindTraders.StudentTests/ --no-build --verbosity quiet --logger "console;verbosity=detailed" 2>&1 | tee test-output.txt
+        code=${PIPESTATUS[0]}
+        echo "::endgroup::"
+        bash .github/scripts/test-summary.sh "Student tests" test-output.txt
+        exit $code

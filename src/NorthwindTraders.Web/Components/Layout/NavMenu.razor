@@ -1,0 +1,82 @@
+@inject IWebHostEnvironment Environment
+
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">NorthwindTraders</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="restock">
+                <span class="bi bi-box-seam-fill" aria-hidden="true"></span> Restock (Reference)
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="amend-order/data">
+                <span class="bi bi-table" aria-hidden="true"></span> Amend Order data
+            </NavLink>
+        </div>
+        <div class="nav-item px-3 ps-5">
+            <NavLink class="nav-link" href="amend-order" Match="NavLinkMatch.All">
+                <span class="bi bi-pencil-square" aria-hidden="true"></span> Amend an order
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="checkout/data">
+                <span class="bi bi-table" aria-hidden="true"></span> Checkout data
+            </NavLink>
+        </div>
+        <div class="nav-item px-3 ps-5">
+            <NavLink class="nav-link" href="checkout" Match="NavLinkMatch.All">
+                <span class="bi bi-cart-check-fill" aria-hidden="true"></span> Place an order
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="pay-order/data">
+                <span class="bi bi-table" aria-hidden="true"></span> Pay Order data
+            </NavLink>
+        </div>
+        <div class="nav-item px-3 ps-5">
+            <NavLink class="nav-link" href="pay-order" Match="NavLinkMatch.All">
+                <span class="bi bi-cash-coin" aria-hidden="true"></span> Pay an order
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="receive-shipment/data">
+                <span class="bi bi-table" aria-hidden="true"></span> Receive Shipment data
+            </NavLink>
+        </div>
+        <div class="nav-item px-3 ps-5">
+            <NavLink class="nav-link" href="receive-shipment" Match="NavLinkMatch.All">
+                <span class="bi bi-truck" aria-hidden="true"></span> Receive a shipment
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="return-refund/data">
+                <span class="bi bi-table" aria-hidden="true"></span> Return/Refund data
+            </NavLink>
+        </div>
+        <div class="nav-item px-3 ps-5">
+            <NavLink class="nav-link" href="return-refund" Match="NavLinkMatch.All">
+                <span class="bi bi-arrow-return-left" aria-hidden="true"></span> Return and refund
+            </NavLink>
+        </div>
+        @if (Environment.IsDevelopment())
+        {
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="reset-data">
+                    <span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span> Reset data
+                </NavLink>
+            </div>
+        }
+    </nav>
+</div>

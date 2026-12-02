@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.10" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.10" />
+    <!-- Pin patched SQLite native bundle: EF Core Sqlite 10.0.10 pulls
+         SQLitePCLRaw.lib.e_sqlite3 2.1.11 transitively, which carries advisory
+         GHSA-2m69-gcr7-jv3q (NU1903). The advisory covers 2.1.11 too, so
+         upgrading EF Core does NOT clear it. 2.1.12 ships the fixed native
+         library and is what actually resolves the warning. -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NorthwindTraders.Web\NorthwindTraders.Web.csproj" />
+    <!-- TestHelpers (SQLite factory + seed helpers) lives in the instructor test project. -->
+    <ProjectReference Include="..\NorthwindTraders.Tests\NorthwindTraders.Tests.csproj" />
+  </ItemGroup>
+
+</Project>

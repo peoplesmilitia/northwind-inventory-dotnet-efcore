@@ -1,0 +1,76 @@
+@page "/restock"
+@attribute [Authorize]
+@using NorthwindTraders.Web.Workflows.ProductRestock.Services
+@inject IRestockService RestockService
+
+<PageTitle>Product Restock (Reference)</PageTitle>
+
+<h1>Product Restock</h1>
+<p class="text-muted">Reference implementation - demonstrates the OLTP transaction pattern.</p>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="mb-3">
+            <label for="productSelect" class="form-label">Select Product</label>
+            <select id="productSelect" class="form-select" @bind="_selectedProductId">
+                <option value="0">-- Select a product --</option>
+                @if (_products is not null)
+                {
+                    @foreach (var product in _products)
+                    {
+                        <option value="@product.Id">PID-@product.Id @product.Name (Stock: @product.UnitsInStock)</option>
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label for="quantity" class="form-label">Quantity to Restock</label>
+            <input id="quantity" type="number" class="form-control" @bind="_quantity" min="1" />
+        </div>
+
+        <button class="btn btn-primary" @onclick="HandleRestock" disabled="@(_selectedProductId == 0)">
+            Restock Product
+        </button>
+    </div>
+
+    <div class="col-md-6">
+        @if (_resultMessage is not null)
+        {
+            <div class="alert @(_isSuccess ? "alert-success" : "alert-danger")" role="alert">
+                @_resultMessage
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<Product>? _products;
+    private int _selectedProductId;
+    private int _quantity = 1;
+    private string? _resultMessage;
+    private bool _isSuccess;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _products = await RestockService.GetActiveProductsAsync();
+    }
+
+    private async Task HandleRestock()
+    {
+        var result = await RestockService.RestockProductAsync(_selectedProductId, _quantity);
+
+        if (result.IsSuccess)
+        {
+            _isSuccess = true;
+            _resultMessage = $"Successfully restocked {result.Value!.Name}. New stock: {result.Value.UnitsInStock}";
+            // Refresh product list
+            _products = await RestockService.GetActiveProductsAsync();
+        }
+        else
+        {
+            _isSuccess = false;
+            _resultMessage = string.Join("; ", result.Errors.Select(e => e.Message));
+        }
+    }
+}

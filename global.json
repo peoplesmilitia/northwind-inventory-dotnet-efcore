@@ -1,0 +1,7 @@
+{
+  "//": "DO NOT BUMP PAST 10.0.2xx. SDK 10.0.3xx carries the Razor RZ1021 regression, which fails to compile legal, idiomatic Blazor -- an @if/else block containing a markup element with a nested @foreach followed by a sibling element. Your code is correct; that SDK is broken. Do not restructure .razor files to make it compile.",
+  "sdk": {
+    "version": "10.0.201",
+    "rollForward": "latestPatch"
+  }
+}

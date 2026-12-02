@@ -1,0 +1,19 @@
+# Normalize line endings. Team members work on Windows, WSL, and macOS, and this
+# repo is merged across several feature branches — CRLF/LF drift turns a one-line
+# change into a whole-file conflict.
+* text=auto
+
+*.cs      text eol=lf
+*.razor   text eol=lf
+*.proto   text eol=lf
+*.csproj  text eol=lf
+*.props   text eol=lf
+*.sln     text eol=crlf
+*.json    text eol=lf
+*.md      text eol=lf
+*.yml     text eol=lf
+*.css     text eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary

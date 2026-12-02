@@ -1,0 +1,117 @@
+@page "/"
+@using NorthwindTraders.Web.Services
+@inject IDashboardService DashboardService
+
+<PageTitle>NorthwindTraders</PageTitle>
+
+<h1>NorthwindTraders - OLTP E-Commerce</h1>
+
+<p>Welcome to the NorthwindTraders application. This project demonstrates OLTP transaction
+patterns using EF Core, SQLite, and the BYSResult pattern.</p>
+
+<h2>Database Statistics</h2>
+
+@if (_loaded)
+{
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Products</h5>
+                    <p class="card-text display-6">@_counts!.Products</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Categories</h5>
+                    <p class="card-text display-6">@_counts!.Categories</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Customers</h5>
+                    <p class="card-text display-6">@_counts!.Customers</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Orders</h5>
+                    <p class="card-text display-6">@_counts!.Orders</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Suppliers</h5>
+                    <p class="card-text display-6">@_counts!.Suppliers</p>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <p><em>Loading database statistics...</em></p>
+}
+
+<h2>Workflows</h2>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Workflow</th>
+            <th>Description</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><a href="restock">Product Restock</a></td>
+            <td>Reference implementation - restock product inventory</td>
+            <td><span class="badge bg-success">Complete</span></td>
+        </tr>
+        <tr>
+            <td><a href="amend-order">Amend Order</a></td>
+            <td>Change a pending order: lines, stock both ways, totals</td>
+            <td><span class="badge bg-warning text-dark">TODO</span></td>
+        </tr>
+        <tr>
+            <td><a href="checkout">Checkout</a></td>
+            <td>Create order + order details + decrement inventory</td>
+            <td><span class="badge bg-warning text-dark">TODO</span></td>
+        </tr>
+        <tr>
+            <td><a href="pay-order">Pay Order</a></td>
+            <td>Save a payment and the amount paid on the order together</td>
+            <td><span class="badge bg-warning text-dark">TODO</span></td>
+        </tr>
+        <tr>
+            <td><a href="receive-shipment">Receive Shipment</a></td>
+            <td>Save a shipment, its lines and the stock increase together</td>
+            <td><span class="badge bg-warning text-dark">TODO</span></td>
+        </tr>
+        <tr>
+            <td><a href="return-refund">Return/Refund</a></td>
+            <td>Return several lines: quantities down, stock up, totals recalculated</td>
+            <td><span class="badge bg-warning text-dark">TODO</span></td>
+        </tr>
+    </tbody>
+</table>
+
+@code {
+    private DashboardCounts? _counts;
+    private bool _loaded;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _counts = await DashboardService.GetDashboardCountsAsync();
+        _loaded = true;
+    }
+}
