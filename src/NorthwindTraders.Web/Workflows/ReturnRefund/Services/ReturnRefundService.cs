@@ -1,4 +1,5 @@
 using BYSResults;
+using Microsoft.EntityFrameworkCore;
 using NorthwindTraders.Web.Data;
 using NorthwindTraders.Web.Models;
 
@@ -17,7 +18,18 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
     {
         var result = new Result<Order>();
         // TODO: Implement the return/refund transaction
-        result.AddError(new Error("NotImplemented", "Return/refund not yet implemented."));
+        if (lines.Count == 0)
+            return result.AddError(new Error("EmptyReturn", "Add at least one product to return."));
+
+        foreach (var item in lines)
+        {
+            if (item.Quantity <= 0)
+                return result.AddError(new Error("InvalidQuantity", $"Product {item.ProductId}: quantity must be at least 1."));
+        }
+
+
+
+
         return result;
     }
 
