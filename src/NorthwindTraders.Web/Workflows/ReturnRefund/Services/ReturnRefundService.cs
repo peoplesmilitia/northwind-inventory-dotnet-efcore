@@ -70,23 +70,51 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
                 .Include(o => o.OrderDetails)
                 .FirstOrDefaultAsync(o => o.Id == orderId);
 
-            var orderWithActiveLines = orderWithLines?.OrderDetails.Where(d => !d.IsRemoved).ToList() ?? [];
 
-            if (orderWithLines is null || orderWithActiveLines.Count == 0)
+            if (orderWithLines is null)
             {
-                return result.AddError(new Error("ProductNotOnOrder", $"Order {orderId} does not exist"));
+                return result.AddError(new Error("OrderNotFound", $"Order {orderId} does not exist"));
             }
 
-            bool exceedsQuantityOrdered = orderWithActiveLines.Any(activeLine =>
-                                            lines.Any(l =>
-                                                l.ProductId == activeLine.ProductId
-                                                &&
-                                                l.Quantity > activeLine.Quantity));
-            if (exceedsQuantityOrdered)
-                return result.AddError(new Error("ReturnExceedsOrdered", $"Cannot return more quantity than ordered."));
+            var orderWithActiveLines = orderWithLines?.OrderDetails.Where(d => !d.IsRemoved).ToList() ?? [];
+
+            foreach (var line in lines)
+            {
+                var matchingProductOnOrder = orderWithActiveLines.FirstOrDefault(a => a.ProductId == line.ProductId);
+
+                if (matchingProductOnOrder == null)
+                {
+                    _context.ChangeTracker.Clear();
+                    return result.AddError(new Error("ProductNotOnOrder", $"Item with Id {line.ProductId} not on this order"));
+                }
+
+                if (line.Quantity > matchingProductOnOrder.Quantity)
+                {
+                    _context.ChangeTracker.Clear();
+                    return result.AddError(new Error("ReturnExceedsOrdered", $"Cannot return more quantity for item with id {line.ProductId} than ordered."));
+                }
+
+                var productToBeReturned = await _context.Products.FindAsync(line.ProductId);
+
+                if (productToBeReturned == null)
+                {
+                    _context.ChangeTracker.Clear();
+                    return result.AddError(new Error("ProductNotOnOrder", $"Item with Id {line.ProductId} not on this order"));
+                }
+
+                matchingProductOnOrder.Quantity -= line.Quantity;
+
+                if (matchingProductOnOrder.Quantity == 0)
+                    matchingProductOnOrder.IsRemoved = true;
+
+                productToBeReturned.UnitsInStock += line.Quantity;
+
+
+            }
         }
         catch (Exception ex)
         {
+
         }
         finally
         {
