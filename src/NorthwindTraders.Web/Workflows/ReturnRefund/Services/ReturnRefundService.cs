@@ -76,7 +76,7 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
                 return result.AddError(new Error("OrderNotFound", $"Order {orderId} does not exist"));
             }
 
-            var existingActiveLines = existingOrder?.OrderDetails.Where(existingLine => !existingLine.IsRemoved).ToList() ?? [];
+            var existingActiveLines = existingOrder.OrderDetails.Where(existingLine => !existingLine.IsRemoved).ToList() ?? [];
 
             foreach (var returnLine in lines)
             {
