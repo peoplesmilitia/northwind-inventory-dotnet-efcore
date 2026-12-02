@@ -1,4 +1,5 @@
 using BYSResults;
+using Microsoft.EntityFrameworkCore;
 using NorthwindTraders.Web.Data;
 using NorthwindTraders.Web.Models;
 
@@ -33,15 +34,21 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 				return result;
 			}
 
-			result.AddError(new Error("NotImplemented", "Checkout not yet implemented."));
-			return result;
+			var discontinuedProduct = await _context.Products
+				.AsNoTracking()
+				.FirstOrDefaultAsync(p => productIds.Contains(p.Id) && p.Discontinued);
+			if (discontinuedProduct is not null)
+			{
+				result.AddError(new Error("ProductDiscontinued",
+					$"{discontinuedProduct.Name} (#{discontinuedProduct.Id}) is discontinued and cannot be ordered."));
+				return result;
+			}
 		}
 		catch (Exception ex)
 		{
 			result.AddError(new Error("CheckoutError", ex.Message));
 			return result;
 		}
-
 	}
 
 	/// <summary>
