@@ -93,7 +93,7 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 
 				product.UnitsInStock -= item.Quantity;
 			}
-		}
+	}
 		catch (Exception ex)
 		{
 			result.AddError(new Error("CheckoutError", ex.Message));
@@ -112,5 +112,17 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 		// TODO: Read the rows from the database
 		result.AddError(new Error("NotImplemented", "Checkout data page not yet implemented."));
 		return result;
+	}
+
+	private static async Task RollbackSafelyAsync(IDbContextTransaction? transaction)
+	{
+		if (transaction is null) return;
+		try
+		{
+			await transaction.RollbackAsync();
+		}
+		catch (Exception)
+		{
+		}
 	}
 }
