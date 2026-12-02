@@ -1,5 +1,6 @@
 using BYSResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using NorthwindTraders.Web.Data;
 using NorthwindTraders.Web.Models;
 
@@ -40,34 +41,57 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
             .AsNoTracking()
             .FirstOrDefaultAsync(o => o.Id == orderId);
 
-        if (order is null)
+        if (order is not null)
         {
-            result.AddError(new Error("OrderNotFound", $"Order {orderId} does not exist"));
-            return result;
-        }
+            var orderActiveLines = order.OrderDetails.Where(d => !d.IsRemoved).ToList();
 
-        var orderLines = order.OrderDetails.Where(d => !d.IsRemoved).ToList();
-
-        if (orderLines.Count > 0)
-        {
-            bool wouldEmpty = orderLines.All(orderLine =>
-                                    lines.Any(l => l.ProductId == orderLine.ProductId
-                                               && l.Quantity >= orderLine.Quantity
-                                        ));
-            if (wouldEmpty)
+            if (orderActiveLines.Count > 0)
             {
-                return result.AddError(new Error("EmptyOrder", $"This return would remove every line from order {orderId}. At least one line must stay on the order."));
+                bool wouldEmpty = orderActiveLines.All(orderLine =>
+                                        lines.Any(l => l.ProductId == orderLine.ProductId
+                                                   && l.Quantity >= orderLine.Quantity
+                                            ));
+                if (wouldEmpty)
+                {
+                    return result.AddError(new Error("EmptyOrder", $"This return would remove every line from order {orderId}. At least one line must stay on the order."));
+                }
             }
+
         }
-        // Product not on order check
+        // Begin transaction
 
-        // Return with more quantity than in order
+        IDbContextTransaction? transaction = null;
 
+        try
+        {
+            transaction = await _context.Database.BeginTransactionAsync();
 
+            var orderWithLines = await _context.Orders
+                .Include(o => o.OrderDetails)
+                .FirstOrDefaultAsync(o => o.Id == orderId);
 
+            var orderWithActiveLines = orderWithLines?.OrderDetails.Where(d => !d.IsRemoved).ToList() ?? [];
 
+            if (orderWithLines is null || orderWithActiveLines.Count == 0)
+            {
+                return result.AddError(new Error("ProductNotOnOrder", $"Order {orderId} does not exist"));
+            }
 
+            bool exceedsQuantityOrdered = orderWithActiveLines.Any(activeLine =>
+                                            lines.Any(l =>
+                                                l.ProductId == activeLine.ProductId
+                                                &&
+                                                l.Quantity > activeLine.Quantity));
+            if (exceedsQuantityOrdered)
+                return result.AddError(new Error("ReturnExceedsOrdered", $"Cannot return more quantity than ordered."));
+        }
+        catch (Exception ex)
+        {
+        }
+        finally
+        {
 
+        }
         return result;
     }
 
