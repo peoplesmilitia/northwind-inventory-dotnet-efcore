@@ -79,6 +79,20 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 				CustomerId = customerId,
 				OrderDate = DateTime.UtcNow
 			};
+
+			for (var i = 0; i < items.Count; i++)
+			{
+				var item = items[i];
+				var product = products[i];
+				order.OrderDetails.Add(new OrderDetail
+				{
+					ProductId = product.Id,
+					Quantity = item.Quantity,
+					UnitPrice = product.UnitPrice
+				});
+
+				product.UnitsInStock -= item.Quantity;
+			}
 		}
 		catch (Exception ex)
 		{
