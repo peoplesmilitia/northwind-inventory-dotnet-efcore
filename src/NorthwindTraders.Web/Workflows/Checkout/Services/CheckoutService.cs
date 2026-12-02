@@ -1,5 +1,6 @@
 using BYSResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using NorthwindTraders.Web.Data;
 using NorthwindTraders.Web.Models;
 
@@ -13,6 +14,7 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 		int customerId, IReadOnlyList<CartItem> items)
 	{
 		var result = new Result<Order>();
+		IDbContextTransaction? transaction = null;
 		try
 		{
 			if (items.Count == 0)
@@ -41,6 +43,15 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 			{
 				result.AddError(new Error("ProductDiscontinued",
 					$"{discontinuedProduct.Name} (#{discontinuedProduct.Id}) is discontinued and cannot be ordered."));
+				return result;
+			}
+
+			transaction = await _context.Database.BeginTransactionAsync();
+
+			var customer = await _context.Customers.FindAsync(customerId);
+			if (customer is null)
+			{
+				result.AddError(new Error("CustomerNotFound", $"Customer with ID {customerId} not found."));
 				return result;
 			}
 		}
