@@ -73,6 +73,12 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 				}
 				products.Add(product);
 			}
+
+			var order = new Order
+			{
+				CustomerId = customerId,
+				OrderDate = DateTime.UtcNow
+			};
 		}
 		catch (Exception ex)
 		{
