@@ -93,11 +93,51 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 
 				product.UnitsInStock -= item.Quantity;
 			}
-	}
-		catch (Exception ex)
+
+
+			_context.Orders.Add(order);
+			OrderTotals.Recalculate(order);
+
+			await _context.SaveChangesAsync();
+			await transaction.CommitAsync();
+
+			return result.WithValue(order);
+
+		}
+		catch (DbUpdateConcurrencyException)
 		{
-			result.AddError(new Error("CheckoutError", ex.Message));
+			await RollbackSafelyAsync(transaction);
+			_context.ChangeTracker.Clear();
+
+			var message = "Another user changed a product in this order. Please reload and try again.";
+			try
+			{
+				var ids = items.Select(i => i.ProductId).ToList();
+				var current = await _context.Products
+					.AsNoTracking()
+					.Where(p => ids.Contains(p.Id))
+					.Select(p => new { p.Name, p.UnitsInStock })
+					.ToListAsync();
+				var stockText = string.Join(", ", current.Select(p => $"{p.Name}: {p.UnitsInStock} in stock"));
+				message = $"Another user changed a product in this order. Now: {stockText}. Please reload and try again.";
+			}
+			catch (Exception)
+			{
+			}
+
+			result.AddError(new Error("ConcurrencyConflict", message));
 			return result;
+		}
+		catch (Exception)
+		{
+			await RollbackSafelyAsync(transaction);
+			_context.ChangeTracker.Clear();
+			result.AddError(new Error("CheckoutFailed", "The order could not be saved. Nothing was changed."));
+			return result;
+		}
+		finally
+		{
+			if (transaction is not null) await transaction.DisposeAsync();
 		}
 	}
 
