@@ -1,4 +1,5 @@
 using BYSResults;
+using Microsoft.EntityFrameworkCore.Storage;
 using NorthwindTraders.Web.Data;
 using NorthwindTraders.Web.Models;
 
@@ -32,5 +33,17 @@ public class PayOrderService(NorthwindContext context) : IPayOrderService
         // TODO: Read the rows from the database
         result.AddError(new Error("NotImplemented", "Pay order data page not yet implemented."));
         return result;
+    }
+
+    private static async Task RollbackSafelyAsync(IDbContextTransaction? transaction)
+    {
+        if (transaction is null) return;
+        try
+        {
+            await transaction.RollbackAsync();
+        }
+        catch (Exception)
+        {
+        }
     }
 }
