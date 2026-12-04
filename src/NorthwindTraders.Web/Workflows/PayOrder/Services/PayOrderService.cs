@@ -1,4 +1,6 @@
 using BYSResults;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using NorthwindTraders.Web.Data;
 using NorthwindTraders.Web.Models;
 
