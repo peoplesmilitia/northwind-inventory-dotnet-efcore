@@ -42,7 +42,7 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 			if (discontinuedProduct is not null)
 			{
 				result.AddError(new Error("ProductDiscontinued",
-					$"{discontinuedProduct.Name} (#{discontinuedProduct.Id}) is discontinued and cannot be ordered."));
+					$"{discontinuedProduct.Name} (#{discontinuedProduct.Id}) is discontinued and cannot be ordered"));
 				return result;
 			}
 
@@ -51,7 +51,7 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 			var customer = await _context.Customers.FindAsync(customerId);
 			if (customer is null)
 			{
-				result.AddError(new Error("CustomerNotFound", $"Customer with ID {customerId} not found."));
+				result.AddError(new Error("CustomerNotFound", $"Customer with ID {customerId} not found"));
 				return result;
 			}
 
@@ -68,7 +68,7 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 				if (item.Quantity > product.UnitsInStock)
 				{
 					result.AddError(new Error("InsufficientStock",
-						$"Not enough stock for {product.Name} (#{product.Id}). Requested: {item.Quantity}, Available: {product.UnitsInStock}."));
+						$"Not enough stock for {product.Name} (#{product.Id}). Requested: {item.Quantity}, Available: {product.UnitsInStock}"));
 					return result;
 				}
 				products.Add(product);
@@ -109,7 +109,7 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 			await RollbackSafelyAsync(transaction);
 			_context.ChangeTracker.Clear();
 
-			var message = "Another user changed a product in this order. Please reload and try again.";
+			var message = "Another user changed a product in this order. Please reload and try again";
 			try
 			{
 				var ids = items.Select(i => i.ProductId).ToList();
@@ -119,7 +119,7 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 					.Select(p => new { p.Name, p.UnitsInStock })
 					.ToListAsync();
 				var stockText = string.Join(", ", current.Select(p => $"{p.Name}: {p.UnitsInStock} in stock"));
-				message = $"Another user changed a product in this order. Now: {stockText}. Please reload and try again.";
+				message = $"Another user changed a product in this order. Now: {stockText}. Please reload and try again";
 			}
 			catch (Exception)
 			{
@@ -132,7 +132,7 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 		{
 			await RollbackSafelyAsync(transaction);
 			_context.ChangeTracker.Clear();
-			result.AddError(new Error("CheckoutFailed", "The order could not be saved. Nothing was changed."));
+			result.AddError(new Error("CheckoutFailed", "The order could not be saved. Nothing was changed"));
 			return result;
 		}
 		finally
@@ -150,7 +150,7 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 	{
 		var result = new Result<CheckoutRows>();
 		// TODO: Read the rows from the database
-		result.AddError(new Error("NotImplemented", "Checkout data page not yet implemented."));
+		result.AddError(new Error("NotImplemented", "Checkout data page not yet implemented"));
 		return result;
 	}
 
