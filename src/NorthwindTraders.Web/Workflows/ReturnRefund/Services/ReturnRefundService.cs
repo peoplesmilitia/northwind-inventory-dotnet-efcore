@@ -1,5 +1,6 @@
 using BYSResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
 using NorthwindTraders.Web.Data;
 using NorthwindTraders.Web.Models;
@@ -117,6 +118,35 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
 
             return result.WithValue(existingOrder);
 
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            // The single entry that lost the race
+            var entry = ex.Entries.First();
+
+            PropertyValues? propertyValues = null;
+            List<string> change = [];
+
+            try
+            {
+                propertyValues = await entry.GetDatabaseValuesAsync();
+                foreach (var column in propertyValues!.Properties)
+                {
+                    var before = entry.OriginalValues[column];
+                    var now = propertyValues[column];
+                    if (!Equals(before, now)) change.Add(column.Name);
+                }
+            }
+            catch (Exception)
+            {
+
+            }
+
+            await RollbackSafelyAsync(transaction);
+            _context.ChangeTracker.Clear();
+            string message = string.Join(", ", change);
+            return result.AddError(new Error("ConcurrencyConflict",
+                $"Product {orderId} was changed by another user. Changed: {message}, Nothing was saved. Reload and try again."));
         }
         catch (Exception ex)
         {
