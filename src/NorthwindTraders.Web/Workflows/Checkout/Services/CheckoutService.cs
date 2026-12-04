@@ -141,15 +141,9 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 		}
 	}
 
-	/// <summary>
-	/// TODO: Implement the data page read.
-	///
-	/// Requirements: see "The data page" on your workflow page.
-	/// </summary>
 	public async Task<Result<CheckoutRows>> GetCheckoutDataAsync(int productId)
 	{
 		var result = new Result<CheckoutRows>();
-		// TODO: Read the rows from the database
 		result.AddError(new Error("NotImplemented", "Checkout data page not yet implemented"));
 		return result;
 	}
