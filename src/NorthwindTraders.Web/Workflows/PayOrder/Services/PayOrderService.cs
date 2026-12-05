@@ -126,8 +126,20 @@ public class PayOrderService(NorthwindContext context) : IPayOrderService
     {
         var result = new Result<Order>();
         // TODO: Read the rows from the database
-        result.AddError(new Error("NotImplemented", "Pay order data page not yet implemented."));
-        return result;
+        var order = await _context.Orders
+            .AsNoTracking()
+            .Include(o => o.Payments)
+            .FirstOrDefaultAsync(o => o.Id == orderId);
+
+        if (order is null)
+        {
+            result.AddError(new Error("OrderNotFound", $"Order with ID {orderId} not found."));
+            return result;
+        }
+
+        order.Payments = order.Payments.OrderBy(p => p.Id).ToList();
+
+        return result.WithValue(order);
     }
 
     private static async Task RollbackSafelyAsync(IDbContextTransaction? transaction)
