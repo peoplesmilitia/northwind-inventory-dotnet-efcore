@@ -46,9 +46,36 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
             }
         }
 
-        // TODO: Implement the receive shipment transaction
-        result.AddError(new Error("NotImplemented", "Receive shipment not yet implemented."));
-        return result;
+        IDbContextTransaction? transaction = null;
+        try
+        {
+            transaction = await _context.Database.BeginTransactionAsync();
+
+            var supplier = await _context.Suppliers.FindAsync(supplierId);
+            if (supplier is null)
+            {
+                result.AddError(new Error("SupplierNotFound", $"Supplier with ID {supplierId} was not found."));
+                return result;
+            }
+
+            // TODO: Implement the receive shipment transaction
+            result.AddError(new Error("NotImplemented", "Receive shipment not yet implemented."));
+            return result;
+        }
+        catch (Exception)
+        {
+            await RollbackSafelyAsync(transaction);
+            _context.ChangeTracker.Clear();
+            result.AddError(new Error("ReceiveShipmentFailed", "The shipment could not be saved. Nothing was changed."));
+            return result;
+        }
+        finally
+        {
+            if (transaction is not null)
+            {
+                await transaction.DisposeAsync();
+            }
+        }
     }
 
     /// <summary>
