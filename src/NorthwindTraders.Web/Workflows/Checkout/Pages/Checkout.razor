@@ -11,88 +11,88 @@
 
 
 @code {
-    private int _customerId;
-    private int _productId;
-    private int _quantity = 1;
+	private int _customerId;
+	private int _productId;
+	private int _quantity = 1;
 
-    private readonly List<CartItem> _cart = new();
+	private readonly List<CartItem> _cart = new();
 
-    private bool _isBusy;
-    private bool _isSuccess;
-    private string? _resultMessage;
+	private bool _isBusy;
+	private bool _isSuccess;
+	private string? _resultMessage;
 
-    private async Task AddLine()
-    {
-        _isBusy = true;
-        _resultMessage = null;
+	private async Task AddLine()
+	{
+		_isBusy = true;
+		_resultMessage = null;
 
-        try
-        {
+		try
+		{
 			// Look the product up by ID, name and price will come from database to avoid tampering from user
-            var result = await CheckoutService.GetCheckoutDataAsync(_productId);
+			var result = await CheckoutService.GetCheckoutDataAsync(_productId);
 
-            if (result.IsSuccess)
-            {
-                var product = result.Value!.Product;
-                // No checks on quantity or duplicates here on purpose
-                _cart.Add(new CartItem(product.Id, product.Name, product.UnitPrice, _quantity));
-                _productId = 0;
-                _quantity = 1;
-            }
-            else
-            {
-                _isSuccess = false;
-                _resultMessage = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
-            }
-        }
-        catch (Exception)
-        {
-            _isSuccess = false;
-            _resultMessage = "Something went wrong looking up that product, please try again";
-        }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
+			if (result.IsSuccess)
+			{
+				var product = result.Value!.Product;
+				// No checks on quantity or duplicates here on purpose
+				_cart.Add(new CartItem(product.Id, product.Name, product.UnitPrice, _quantity));
+				_productId = 0;
+				_quantity = 1;
+			}
+			else
+			{
+				_isSuccess = false;
+				_resultMessage = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
+			}
+		}
+		catch (Exception)
+		{
+			_isSuccess = false;
+			_resultMessage = "Something went wrong looking up that product, please try again";
+		}
+		finally
+		{
+			_isBusy = false;
+		}
+	}
 
 	private void RemoveLine(CartItem item)
 	{
 		_cart.Remove(item);
-        _resultMessage = "Something went wrong looking up that product, please try again";
+		_resultMessage = "Something went wrong looking up that product, please try again";
 	}
 
-    private async Task HandlePlaceOrder()
-    {
-        _isBusy = true;
-        _resultMessage = null;
+	private async Task HandlePlaceOrder()
+	{
+		_isBusy = true;
+		_resultMessage = null;
 
-        try
-        {
-            var result = await CheckoutService.ProcessCheckoutAsync(_customerId, _cart);
+		try
+		{
+			var result = await CheckoutService.ProcessCheckoutAsync(_customerId, _cart);
 
-            if (result.IsSuccess)
-            {
-                var order = result.Value!;
-                _isSuccess = true;
-                _resultMessage = $"Order #{order.Id} placed. {order.OrderDetails.Count} line(s): "
-                    + $"subtotal {order.Subtotal:C2}, GST {order.Gst:C2}, total {order.Total:C2}.";
-                _cart.Clear();
-            }
-            else
-            {
-                _isSuccess = false;
-                _resultMessage = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
-            }
-        }
-        catch (Exception)
-        {
-            _isSuccess = false;
-            _resultMessage = "Something went wrong and the order was not placed. Please try again.";
-        }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
+			if (result.IsSuccess)
+			{
+				var order = result.Value!;
+				_isSuccess = true;
+				_resultMessage = $"Order #{order.Id} placed. {order.OrderDetails.Count} line(s): "
+					+ $"subtotal {order.Subtotal:C2}, GST {order.Gst:C2}, total {order.Total:C2}.";
+				_cart.Clear();
+			}
+			else
+			{
+				_isSuccess = false;
+				_resultMessage = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
+			}
+		}
+		catch (Exception)
+		{
+			_isSuccess = false;
+			_resultMessage = "Something went wrong and the order was not placed. Please try again.";
+		}
+		finally
+		{
+			_isBusy = false;
+		}
+	}
 }
