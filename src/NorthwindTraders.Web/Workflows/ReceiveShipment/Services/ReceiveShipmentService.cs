@@ -17,6 +17,7 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
     public async Task<Result<Shipment>> ReceiveShipmentAsync(int supplierId, IReadOnlyList<ShipmentItem> items)
     {
         var result = new Result<Shipment>();
+        // TODO: Implement the receive shipment transaction
 
         if (items is null || items.Count == 0)
         {
@@ -128,8 +129,6 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
         return result;
     }
 
-    // Rolls back without throwing: a failed rollback must not replace the error the catch returns.
-    // Disposing the transaction in finally still ends it.
     private static async Task RollbackSafelyAsync(IDbContextTransaction? transaction)
     {
         if (transaction is null) return;
@@ -139,7 +138,6 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
         }
         catch (Exception)
         {
-            // Keep the caller's error: its catch returns that next
         }
     }
 }
