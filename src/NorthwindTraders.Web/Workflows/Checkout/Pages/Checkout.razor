@@ -61,4 +61,38 @@
 		_cart.Remove(item);
         _resultMessage = "Something went wrong looking up that product, please try again";
 	}
+
+    private async Task HandlePlaceOrder()
+    {
+        _isBusy = true;
+        _resultMessage = null;
+
+        try
+        {
+            var result = await CheckoutService.ProcessCheckoutAsync(_customerId, _cart);
+
+            if (result.IsSuccess)
+            {
+                var order = result.Value!;
+                _isSuccess = true;
+                _resultMessage = $"Order #{order.Id} placed. {order.OrderDetails.Count} line(s): "
+                    + $"subtotal {order.Subtotal:C2}, GST {order.Gst:C2}, total {order.Total:C2}.";
+                _cart.Clear();
+            }
+            else
+            {
+                _isSuccess = false;
+                _resultMessage = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
+            }
+        }
+        catch (Exception)
+        {
+            _isSuccess = false;
+            _resultMessage = "Something went wrong and the order was not placed. Please try again.";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
 }
