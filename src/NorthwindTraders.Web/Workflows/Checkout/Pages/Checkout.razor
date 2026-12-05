@@ -48,11 +48,17 @@
         catch (Exception)
         {
             _isSuccess = false;
-            _resultMessage = "Something went wrong looking up that product. Please try again.";
+            _resultMessage = "Something went wrong looking up that product, please try again";
         }
         finally
         {
             _isBusy = false;
         }
     }
+
+	private void RemoveLine(CartItem item)
+	{
+		_cart.Remove(item);
+        _resultMessage = "Something went wrong looking up that product, please try again";
+	}
 }
