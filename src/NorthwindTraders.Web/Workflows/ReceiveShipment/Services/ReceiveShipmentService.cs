@@ -1,4 +1,5 @@
 using BYSResults;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using NorthwindTraders.Web.Data;
 using NorthwindTraders.Web.Models;
@@ -19,7 +20,7 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
         var result = new Result<Shipment>();
         // TODO: Implement the receive shipment transaction
 
-        if (items is null || items.Count == 0)
+        if (items == null || items.Count == 0)
         {
             result.AddError(new Error("EmptyShipment", "A shipment requires at least one line item."));
             return result;
@@ -50,7 +51,7 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
             transaction = await _context.Database.BeginTransactionAsync();
 
             var supplier = await _context.Suppliers.FindAsync(supplierId);
-            if (supplier is null)
+            if (supplier == null)
             {
                 result.AddError(new Error("SupplierNotFound", $"No supplier exists with ID {supplierId}."));
                 return result;
@@ -65,7 +66,7 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
             foreach (var lineItem in items)
             {
                 var product = await _context.Products.FindAsync(lineItem.ProductId);
-                if (product is null)
+                if (product == null)
                 {
                     _context.ChangeTracker.Clear();
                     result.AddError(new Error("ProductNotFound", $"No product exists with ID {lineItem.ProductId}."));
@@ -100,6 +101,40 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
 
             return result.WithValue(shipment);
         }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            var conflictMessage = "A product in this shipment was modified by another user. Reload and try again.";
+
+            try
+            {
+                var entry = ex.Entries.FirstOrDefault();
+                if (entry != null)
+                {
+                    var dbValues = await entry.GetDatabaseValuesAsync();
+                    if (dbValues == null)
+                    {
+                        conflictMessage = "A product in this shipment was deleted by another user. Reload and try again.";
+                    }
+                    else
+                    {
+                        var conflictedProduct = entry.Entity as Product;
+                        if (conflictedProduct != null)
+                        {
+                            var currentStock = dbValues.GetValue<int>("UnitsInStock");
+                            conflictMessage = $"Product '{conflictedProduct.Name}' (ID {conflictedProduct.Id}) changed while saving (current stock is now {currentStock}). Reload and try again.";
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+            }
+
+            await RollbackSafelyAsync(transaction);
+            _context.ChangeTracker.Clear();
+            result.AddError(new Error("ConcurrencyConflict", conflictMessage));
+            return result;
+        }
         catch (Exception)
         {
             await RollbackSafelyAsync(transaction);
@@ -109,7 +144,7 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
         }
         finally
         {
-            if (transaction is not null)
+            if (transaction != null)
             {
                 await transaction.DisposeAsync();
             }
@@ -131,7 +166,11 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
 
     private static async Task RollbackSafelyAsync(IDbContextTransaction? transaction)
     {
-        if (transaction is null) return;
+        if (transaction == null)
+        {
+            return;
+        }
+
         try
         {
             await transaction.RollbackAsync();
