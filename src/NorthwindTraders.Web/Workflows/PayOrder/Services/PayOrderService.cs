@@ -87,7 +87,7 @@ public class PayOrderService(NorthwindContext context) : IPayOrderService
                     _context.ChangeTracker.Clear();
                     result.AddError(new Error("ConcurrencyConflict",
                         $"Another user changed order #{orderId} at the same time. " +
-                      $"It now shows paid {dbOrder.AmountPaid} and balance {dbOrder.Balance}."));
+                      $"It now shows paid {dbOrder.AmountPaid:C} and balance {dbOrder.Balance:C}."));
                     return result;
                 }
             }
