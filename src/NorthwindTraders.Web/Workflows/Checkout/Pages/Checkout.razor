@@ -28,7 +28,7 @@
 
         try
         {
-            // Look the product up by ID: the name and price shown comes from the database
+			// Look the product up by ID, name and price will come from database to avoid tampering from user
             var result = await CheckoutService.GetCheckoutDataAsync(_productId);
 
             if (result.IsSuccess)
@@ -47,9 +47,12 @@
         }
         catch (Exception)
         {
+            _isSuccess = false;
+            _resultMessage = "Something went wrong looking up that product. Please try again.";
         }
         finally
         {
+            _isBusy = false;
         }
     }
 }
