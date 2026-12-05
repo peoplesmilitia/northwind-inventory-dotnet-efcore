@@ -20,30 +20,27 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
 
         if (items is null || items.Count == 0)
         {
-            result.AddError(new Error("EmptyShipment", "A shipment must include at least one item."));
+            result.AddError(new Error("EmptyShipment", "A shipment requires at least one line item."));
             return result;
         }
 
-        if (items.Any(item => item.Quantity <= 0))
+        if (items.Any(x => x.Quantity <= 0))
         {
-            result.AddError(new Error("InvalidQuantity", "Every item quantity must be greater than zero."));
+            result.AddError(new Error("InvalidQuantity", "Received quantity must be greater than zero for all items."));
             return result;
         }
 
-        if (items.Any(item => item.UnitCost <= 0))
+        if (items.Any(x => x.UnitCost <= 0))
         {
-            result.AddError(new Error("InvalidCost", "Every item unit cost must be greater than zero."));
+            result.AddError(new Error("InvalidCost", "Unit cost must be greater than zero for all items."));
             return result;
         }
 
-        var seenProductIds = new HashSet<int>();
-        foreach (var item in items)
+        var trackedIds = new HashSet<int>();
+        if (items.Any(x => !trackedIds.Add(x.ProductId)))
         {
-            if (!seenProductIds.Add(item.ProductId))
-            {
-                result.AddError(new Error("DuplicateProduct", $"Product #{item.ProductId} appears more than once in this shipment."));
-                return result;
-            }
+            result.AddError(new Error("DuplicateProduct", "Each product may only appear once per shipment."));
+            return result;
         }
 
         IDbContextTransaction? transaction = null;
@@ -54,19 +51,59 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
             var supplier = await _context.Suppliers.FindAsync(supplierId);
             if (supplier is null)
             {
-                result.AddError(new Error("SupplierNotFound", $"Supplier with ID {supplierId} was not found."));
+                result.AddError(new Error("SupplierNotFound", $"No supplier exists with ID {supplierId}."));
                 return result;
             }
 
-            // TODO: Implement the receive shipment transaction
-            result.AddError(new Error("NotImplemented", "Receive shipment not yet implemented."));
-            return result;
+            var shipment = new Shipment
+            {
+                SupplierId = supplierId,
+                ReceivedDate = DateTime.UtcNow
+            };
+
+            foreach (var lineItem in items)
+            {
+                var product = await _context.Products.FindAsync(lineItem.ProductId);
+                if (product is null)
+                {
+                    _context.ChangeTracker.Clear();
+                    result.AddError(new Error("ProductNotFound", $"No product exists with ID {lineItem.ProductId}."));
+                    return result;
+                }
+
+                if (product.SupplierId != supplierId)
+                {
+                    _context.ChangeTracker.Clear();
+                    result.AddError(new Error(
+                        "WrongSupplier",
+                        $"Product '{product.Name}' (ID {product.Id}) is supplied by supplier {product.SupplierId}, not supplier {supplierId} ({supplier.CompanyName})."));
+                    return result;
+                }
+
+                product.UnitsInStock += lineItem.Quantity;
+
+                shipment.Lines.Add(new ShipmentLine
+                {
+                    ProductId = lineItem.ProductId,
+                    Quantity = lineItem.Quantity,
+                    UnitCost = lineItem.UnitCost
+                });
+            }
+
+            _context.Shipments.Add(shipment);
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            _context.ChangeTracker.Clear();
+
+            return result.WithValue(shipment);
         }
         catch (Exception)
         {
             await RollbackSafelyAsync(transaction);
             _context.ChangeTracker.Clear();
-            result.AddError(new Error("ReceiveShipmentFailed", "The shipment could not be saved. Nothing was changed."));
+            result.AddError(new Error("ReceiveShipmentFailed", "Unable to complete the shipment transaction. No changes were saved."));
             return result;
         }
         finally
