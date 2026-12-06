@@ -1,14 +1,44 @@
 @page "/return-refund"
+@using BYSResults
+@attribute [Authorize]
+@using NorthwindTraders.Web.Workflows.ReturnRefund.Services;
+@inject IReturnRefundService Service;
 
 <PageTitle>Return/Refund</PageTitle>
 
 <h1>Return/Refund</h1>
-<p class="text-muted">Student workflow: Return several lines of an order: each line's quantity down, each product's stock up, the order's totals recalculated, in a single transaction.</p>
+<p class="text-muted">Takes back several lines of one order.</p>
 
 @* TODO: Implement the return/refund page.
    Requirements: see "What it looks like" and "Build it in this order" on your workflow page. *@
 
-<div class="alert alert-info">
-    <strong>Not yet implemented.</strong> This workflow is assigned to a team member.
-    See your workflow page for requirements.
+<div class="d-flex flex-column w-75">
+    <form class="d-flex flex-column gap-1" onsubmit="AddToLines">
+
+        <label for="order-num-input">Order #</label>
+        <input id="order-num-input" class="border border-2 border-secondary-subtle rounded-3 w-50" placeholder="10" @bind="OrderNumber" />
+        <fieldset class="gap-2 mt-2">
+            <div class="border border-1 border-secondary-subtle rounded-3 d-flex flex-column p-2 gap-2 w-75">
+                <label for="product-id quantity">Add return line</label>
+                <div class="d-flex flex-row gap-2 ">
+                    <input id="product-id" class="border border-2 border-secondary-subtle rounded-3 w-50" placeholder="5" @bind="ProductId" />
+                    <input id="quantity" class="border border-2 border-secondary-subtle rounded-3 w-50" placeholder="2" @bind="Quantity"/>
+                </div>
+            </div>
+        </fieldset>
+        <button></button>
+    </form>
 </div>
+
+
+
+@code {
+    private int OrderNumber { get; set; }
+    private int ProductId { get; set; }
+    private int Quantity { get; set; }
+    private List<ReturnLine> lines = [];
+
+    private void AddToLines(){
+        lines.Add(new ReturnLine(ProductId, Quantity));
+    }
+}
