@@ -183,3 +183,12 @@ main {
     font-weight: 600;
     text-decoration: none;
 }
+
+
+.btn-primary:disabled,
+.btn-primary.disabled {
+    --bs-btn-disabled-bg: #6c757d;
+    --bs-btn-disabled-border-color: #6c757d;
+    --bs-btn-disabled-color: #ffffff;
+    --bs-btn-disabled-opacity: 1; /* Optional: removes default transparency */
+}
