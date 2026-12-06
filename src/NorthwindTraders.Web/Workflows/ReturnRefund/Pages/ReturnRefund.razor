@@ -132,7 +132,7 @@
         {
             isLoading = false;
             isSuccess = false;
-            message = $"Return rolled back: {string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"))}";
+            message = $"{string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"))}";
         }
     }
 }
