@@ -19,10 +19,10 @@
 
         <div class="mb-3">
             <label for="amount" class="form-label">Payment Amount</label>
-            <input id="amount" type="number" class="form-control" @bind="_amount" step="0.01" />
+            <input id="amount" type="number" class="form-control" @bind="_amount" step="0.01" min="0.01" />
         </div>
 
-        <button class="btn btn-primary" @onclick="HandlePayment" disabled="@(_orderId <= 0)">
+        <button class="btn btn-primary" @onclick="HandlePayment" disabled="@(_orderId <= 0 || _amount <= 0)">
             Record Payment
         </button>
     </div>
@@ -42,20 +42,36 @@
     private decimal _amount;
     private string? _resultMessage;
     private bool _isSuccess;
+    private bool _isLoading;
 
     private async Task HandlePayment()
     {
-        var result = await PayOrderService.PayOrderAsync(_orderId, _amount);
+        _isLoading = true;
+        _resultMessage = null;
 
-        if (result.IsSuccess)
+        try
         {
-            _isSuccess = true;
-            _resultMessage = $"Payment #{result.Value!.Id} was recorded on order #{result.Value.OrderId}. Paid: {result.Value.Order?.AmountPaid:C}. Balance: {result.Value.Order?.Balance:C}.";
+            var result = await PayOrderService.PayOrderAsync(_orderId, _amount);
+
+            if (result.IsSuccess)
+            {
+                _isSuccess = true;
+                _resultMessage = $"Payment #{result.Value!.Id} was recorded on order #{result.Value.OrderId}. Paid: {result.Value.Order?.AmountPaid:C}. Balance: {result.Value.Order?.Balance:C}.";
+            }
+            else
+            {
+                _isSuccess = false;
+                _resultMessage = string.Join("; ", result.Errors.Select(e => e.Message));
+            }
         }
-        else
+        catch (Exception)
         {
             _isSuccess = false;
-            _resultMessage = string.Join("; ", result.Errors.Select(e => e.Message));
+            _resultMessage = "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            _isLoading = false;
         }
     }
 }
