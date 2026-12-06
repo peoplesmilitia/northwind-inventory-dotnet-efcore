@@ -1,4 +1,7 @@
 @page "/pay-order"
+@attribute [Authorize]
+@using NorthwindTraders.Web.Workflows.PayOrder.Services
+@inject IPayOrderService PayOrderService
 
 <PageTitle>Pay Order</PageTitle>
 
@@ -7,8 +10,68 @@
 
 @* TODO: Implement the pay order page.
    Requirements: see "What it looks like" and "Build it in this order" on your workflow page. *@
+<div class="row">
+    <div class="col-md-6">
+        <div class="mb-3">
+            <label for="orderId" class="form-label">Order Number</label>
+            <input id="orderId" type="number" class="form-control" @bind="_orderId" min="1" />
+        </div>
 
-<div class="alert alert-info">
-    <strong>Not yet implemented.</strong> This workflow is assigned to a team member.
-    See your workflow page for requirements.
+        <div class="mb-3">
+            <label for="amount" class="form-label">Payment Amount</label>
+            <input id="amount" type="number" class="form-control" @bind="_amount" step="0.01" min="0.01" />
+        </div>
+
+        <button class="btn btn-primary" @onclick="HandlePayment" disabled="@(_orderId <= 0 || _amount <= 0)">
+            Record Payment
+        </button>
+    </div>
+
+    <div class="col-md-6">
+        @if (_resultMessage is not null)
+        {
+        <div class="alert @(_isSuccess ? "alert-success" : "alert-danger")" role="alert">
+            @_resultMessage
+        </div>
+        }
+    </div>
 </div>
+
+@code {
+    private int _orderId;
+    private decimal _amount;
+    private string? _resultMessage;
+    private bool _isSuccess;
+    private bool _isLoading;
+
+    private async Task HandlePayment()
+    {
+        _isLoading = true;
+        _resultMessage = null;
+
+        try
+        {
+            var result = await PayOrderService.PayOrderAsync(_orderId, _amount);
+
+            if (result.IsSuccess)
+            {
+                _isSuccess = true;
+                _resultMessage = $"Payment #{result.Value!.Id} was recorded on order #{result.Value.OrderId}. Paid: {result.Value.Order?.AmountPaid:C}. Balance: {result.Value.Order?.Balance:C}.";
+            }
+            else
+            {
+                _isSuccess = false;
+                _resultMessage = string.Join("; ", result.Errors.Select(e => e.Message));
+            }
+        }
+        catch (Exception)
+        {
+            _isSuccess = false;
+            _resultMessage = "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}
