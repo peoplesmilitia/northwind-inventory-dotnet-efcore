@@ -42,24 +42,43 @@
         @foreach (ShipmentItem item in _items)
         {
             <li class="list-group-item d-flex justify-content-between align-items-center">
-                <span>Product #@item.ProductId &mdash; Qty: @item.Quantity &mdash; Unit Cost: @item.UnitCost.ToString("C2")</span>
+                <span>Product #@item.ProductId -> Qty: @item.Quantity -> Unit Cost: $@item.UnitCost.ToString("F2")</span>
                 <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => RemoveItem(item)" disabled="@_isLoading">Remove</button>
             </li>
         }
     </ul>
 }
 
-<div class="mb-3">
-    <button type="button" class="btn btn-primary" @onclick="SubmitShipment" disabled="@_isLoading">Receive Shipment</button>
-</div>
+<button type="button" class="btn btn-primary" @onclick="SubmitShipment" disabled="@_isLoading">Receive Shipment</button>
 
 @if (_isLoading)
 {
-    <div class="alert alert-info" role="status">Recording shipment...</div>
+    <div class="alert alert-info mt-3">Recording shipment...</div>
 }
-else if (_message != null)
+
+@if (_exceptionMessage != null)
 {
-    <div class="alert @(_isError ? "alert-danger" : "alert-success")" role="alert">@_message</div>
+    <div class="alert alert-danger mt-3">@_exceptionMessage</div>
+}
+else if (_result != null)
+{
+    @if (_result.IsSuccess && _result.Value != null)
+    {
+        Shipment shipment = _result.Value;
+        <div class="alert alert-success mt-3">
+            Shipment #@shipment.Id created for Supplier #@shipment.SupplierId!
+            Lines: @shipment.Lines.Count
+        </div>
+    }
+    else
+    {
+        @foreach (Error error in _result.Errors)
+        {
+            <div class="alert alert-danger mt-2">
+                <strong>@error.Code:</strong> @error.Message
+            </div>
+        }
+    }
 }
 
 @code {
@@ -68,13 +87,14 @@ else if (_message != null)
     private int _quantity = 1;
     private decimal _unitCost;
     private List<ShipmentItem> _items = new List<ShipmentItem>();
+    private Result<Shipment>? _result;
+    private string? _exceptionMessage;
     private bool _isLoading;
-    private bool _isError;
-    private string? _message;
 
     private void AddItem()
     {
-        _message = null;
+        _result = null;
+        _exceptionMessage = null;
         _items.Add(new ShipmentItem(_productId, _quantity, _unitCost));
         _productId = 0;
         _quantity = 1;
@@ -86,8 +106,28 @@ else if (_message != null)
         _items.Remove(item);
     }
 
-    private Task SubmitShipment()
+    private async Task SubmitShipment()
     {
-        return Task.CompletedTask;
+        _isLoading = true;
+        _result = null;
+        _exceptionMessage = null;
+
+        try
+        {
+            _result = await ReceiveShipmentService.ReceiveShipmentAsync(_supplierId, _items);
+
+            if (_result.IsSuccess)
+            {
+                _items.Clear();
+            }
+        }
+        catch (Exception)
+        {
+            _exceptionMessage = "An unexpected error occurred while saving the shipment.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
     }
 }
