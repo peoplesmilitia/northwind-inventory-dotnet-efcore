@@ -1,4 +1,9 @@
 @page "/receive-shipment"
+@attribute [Authorize]
+@using BYSResults
+@using NorthwindTraders.Web.Models
+@using NorthwindTraders.Web.Workflows.ReceiveShipment.Services
+@inject IReceiveShipmentService ReceiveShipmentService
 
 <PageTitle>Receive Shipment</PageTitle>
 
@@ -8,7 +13,81 @@
 @* TODO: Implement the receive shipment page.
    Requirements: see "What it looks like" and "Build it in this order" on your workflow page. *@
 
-<div class="alert alert-info">
-    <strong>Not yet implemented.</strong> This workflow is assigned to a team member.
-    See your workflow page for requirements.
+<div class="mb-3">
+    <label for="supplierId" class="form-label">Supplier #</label>
+    <input id="supplierId" type="number" class="form-control" @bind="_supplierId" min="1" />
 </div>
+
+<div class="row g-2 align-items-end mb-3">
+    <div class="col-md-3">
+        <label for="productId" class="form-label">Product #</label>
+        <input id="productId" type="number" class="form-control" @bind="_productId" min="1" />
+    </div>
+    <div class="col-md-3">
+        <label for="quantity" class="form-label">Quantity</label>
+        <input id="quantity" type="number" class="form-control" @bind="_quantity" min="1" />
+    </div>
+    <div class="col-md-3">
+        <label for="unitCost" class="form-label">Unit Cost</label>
+        <input id="unitCost" type="number" class="form-control" @bind="_unitCost" step="0.01" min="0.01" />
+    </div>
+    <div class="col-md-3">
+        <button type="button" class="btn btn-secondary" @onclick="AddItem" disabled="@_isLoading">Add Line</button>
+    </div>
+</div>
+
+@if (_items.Count > 0)
+{
+    <ul class="list-group mb-3">
+        @foreach (ShipmentItem item in _items)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>Product #@item.ProductId &mdash; Qty: @item.Quantity &mdash; Unit Cost: @item.UnitCost.ToString("C2")</span>
+                <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => RemoveItem(item)" disabled="@_isLoading">Remove</button>
+            </li>
+        }
+    </ul>
+}
+
+<div class="mb-3">
+    <button type="button" class="btn btn-primary" @onclick="SubmitShipment" disabled="@_isLoading">Receive Shipment</button>
+</div>
+
+@if (_isLoading)
+{
+    <div class="alert alert-info" role="status">Recording shipment...</div>
+}
+else if (_message != null)
+{
+    <div class="alert @(_isError ? "alert-danger" : "alert-success")" role="alert">@_message</div>
+}
+
+@code {
+    private int _supplierId;
+    private int _productId;
+    private int _quantity = 1;
+    private decimal _unitCost;
+    private List<ShipmentItem> _items = new List<ShipmentItem>();
+    private bool _isLoading;
+    private bool _isError;
+    private string? _message;
+
+    private void AddItem()
+    {
+        _message = null;
+        _items.Add(new ShipmentItem(_productId, _quantity, _unitCost));
+        _productId = 0;
+        _quantity = 1;
+        _unitCost = 0;
+    }
+
+    private void RemoveItem(ShipmentItem item)
+    {
+        _items.Remove(item);
+    }
+
+    private Task SubmitShipment()
+    {
+        return Task.CompletedTask;
+    }
+}
