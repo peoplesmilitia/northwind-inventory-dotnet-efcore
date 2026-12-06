@@ -153,6 +153,11 @@
                 message = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
             }
         }
+        catch
+        {
+            isSuccess = false;
+            message = "Unknown error happend";
+        }
         finally
         {
             isLoading = false;
