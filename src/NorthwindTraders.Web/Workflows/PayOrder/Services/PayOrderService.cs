@@ -1,5 +1,6 @@
 using BYSResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
 using NorthwindTraders.Web.Data;
 using NorthwindTraders.Web.Models;
@@ -69,6 +70,38 @@ public class PayOrderService(NorthwindContext context) : IPayOrderService
 
             return result.WithValue(payment);
         }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            var entry = ex.Entries.Single();
+
+            PropertyValues? databaseValues;
+
+            try
+            {
+                databaseValues = await entry.GetDatabaseValuesAsync();
+                if (databaseValues is not null)
+                {
+                    var dbOrder = (Order)databaseValues.ToObject();
+
+                    await RollbackSafelyAsync(transaction);
+                    _context.ChangeTracker.Clear();
+                    result.AddError(new Error("ConcurrencyConflict",
+                        $"Another user changed order #{orderId} at the same time. " +
+                      $"It now shows paid {dbOrder.AmountPaid:C} and balance {dbOrder.Balance:C}."));
+                    return result;
+                }
+            }
+            catch (Exception)
+            {
+
+            }
+
+            await RollbackSafelyAsync(transaction);
+            _context.ChangeTracker.Clear();
+            result.AddError(new Error("ConcurrencyConflict",
+                "Another user modified this product. Please reload and try again."));
+            return result;
+        }
         catch (Exception)
         {
             await RollbackSafelyAsync(transaction);
@@ -77,7 +110,7 @@ public class PayOrderService(NorthwindContext context) : IPayOrderService
                 "The payment could not be saved. Nothing was changed."));
             return result;
         }
-   
+
         finally
         {
             if (transaction is not null) await transaction.DisposeAsync();
