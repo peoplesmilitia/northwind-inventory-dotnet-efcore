@@ -1,14 +1,144 @@
 @page "/return-refund/data"
+@attribute [Authorize]
+@using NorthwindTraders.Web.Workflows.ReturnRefund.Services;
+@inject IReturnRefundService Service;
 
 <PageTitle>Return/Refund Data</PageTitle>
 
 <h1>Return/Refund Data</h1>
-<p class="text-muted">Data page: one order's totals and lines, with each product's stock, read from the database each time you load it.</p>
+<p class="text-muted">One order's totals and lines, with each product's stock.</p>
 
-@* TODO: Implement the data page.
-   Requirements: see "The data page" on your workflow page. *@
+<div class="d-flex flex-column w-75">
+    <form class="d-flex flex-column gap-1" @onsubmit="LoadOrder">
+        <label for="order-num-input">Order #</label>
+        <div class="d-flex flex-row gap-2">
+            <input id="order-num-input" min="1" class="border border-secondary-subtle rounded-3 w-50 p-2" type="number" placeholder="10" @bind="OrderNumber" />
+            <button type="submit"
+                    class="btn btn-primary d-inline-flex align-items-center gap-2"
+                    disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span role="status">Loading...</span>
+                }
+                else
+                {
+                    <span>Load</span>
+                }
+            </button>
+        </div>
+    </form>
 
-<div class="alert alert-info">
-    <strong>Not yet implemented.</strong> This workflow is assigned to a team member.
-    See your workflow page for requirements.
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger mt-3" role="alert">
+            @errorMessage
+        </div>
+    }
+
+    @if (order is not null)
+    {
+        <div class="border border-1 border-secondary-subtle rounded-3 p-2 mt-3">
+            <table class="table table-borderless mb-0">
+                <caption class="visually-hidden">Order totals</caption>
+                <thead>
+                    <tr class="border-bottom">
+                        <th scope="col">Order</th>
+                        <th scope="col">Subtotal</th>
+                        <th scope="col">GST</th>
+                        <th scope="col">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>#@order.Id</td>
+                        <td>@order.Subtotal.ToString("C")</td>
+                        <td>@order.Gst.ToString("C")</td>
+                        <td>@order.Total.ToString("C")</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="border border-1 border-secondary-subtle rounded-3 p-2 mt-3">
+            <table class="table table-borderless mb-0">
+                <caption class="visually-hidden">Order lines with current stock</caption>
+                <thead>
+                    <tr class="border-bottom">
+                        <th scope="col">Product</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Qty</th>
+                        <th scope="col">In stock</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (order.OrderDetails.Count == 0)
+                    {
+                        <tr>
+                            <td class="text-secondary" colspan="4">This order has no lines</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var line in order.OrderDetails)
+                        {
+                            <tr>
+                                <td>#@line.ProductId</td>
+                                <td>@line.Product.Name</td>
+                                <td>@line.Quantity</td>
+                                <td>@line.Product.UnitsInStock</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 </div>
+
+@code {
+    private int? OrderNumber { get; set; }
+    private Order? order;
+    private string? errorMessage;
+    private bool isLoading;
+
+    private async Task LoadOrder()
+    {
+        if (isLoading) return;
+
+        order = null;
+
+        if (OrderNumber is null or <= 0)
+        {
+            errorMessage = "Please enter a valid order number.";
+            return;
+        }
+
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var result = await Service.GetReturnDataAsync(OrderNumber.Value);
+
+            if (result.IsSuccess)
+            {
+                order = result.Value;
+            }
+            else
+            {
+                errorMessage = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
+                OrderNumber = null;
+            }
+        }
+        catch (Exception)
+        {
+            order = null;
+            errorMessage = "Could not load the order. Please try again.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

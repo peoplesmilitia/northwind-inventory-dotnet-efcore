@@ -38,8 +38,8 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
         }
         // Empty order check
         var existingOrderSnapshot = await _context.Orders
-            .Include(existingOrder => existingOrder.OrderDetails)
             .AsNoTracking()
+            .Include(existingOrder => existingOrder.OrderDetails)
             .FirstOrDefaultAsync(existingOrder => existingOrder.Id == orderId);
 
         if (existingOrderSnapshot is not null)
@@ -127,6 +127,7 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
             PropertyValues? propertyValues = null;
             List<string> change = [];
 
+            // Reading the current values below, only adds detail to the message.
             try
             {
                 propertyValues = await entry.GetDatabaseValuesAsync();
@@ -138,6 +139,7 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
                     if (!Equals(before, now)) change.Add(column.Name);
                 }
             }
+            // If it fails, still report ConcurrencyConflict, just without the changed columns.
             catch (Exception)
             {
 
@@ -147,15 +149,16 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
             _context.ChangeTracker.Clear();
             string message = string.Join(", ", change);
             return result.AddError(new Error("ConcurrencyConflict",
-                $"Order {orderId} was changed by another user. Change: ({message}). Nothing was saved. Reload and try again."));
+                $"Order {orderId} was changed by another user. {(string.IsNullOrEmpty(message) ? "" : $"Change: ({message}). ")}Nothing was saved. Reload and try again."));
+
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             await RollbackSafelyAsync(transaction);
 
             _context.ChangeTracker.Clear();
 
-            return result.AddError(new Error("Internal", $"Saving the order failed: {ex.Message}"));
+            return result.AddError(new Error("Internal", $"Return failed."));
         }
 
         finally
@@ -173,8 +176,17 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
     {
         var result = new Result<Order>();
         // TODO: Read the rows from the database
-        result.AddError(new Error("NotImplemented", "Return/refund data page not yet implemented."));
-        return result;
+        Order? order = await _context.Orders
+                .AsNoTracking()
+                .Include(existingOrder => existingOrder.OrderDetails
+                        .Where(orderLines => !orderLines.IsRemoved)
+                        .OrderBy(orderDetail => orderDetail.ProductId))
+                .ThenInclude(orderLine => orderLine.Product)
+                .FirstOrDefaultAsync(existingOrder => existingOrder.Id == orderId);
+        if (order == null)
+            return result.AddError(new Error("OrderNotFound", $"Order {orderId} does not exist"));
+        return result.WithValue(order);
+
     }
 
     // Rolls back without throwing: a failed rollback must not replace the error the catch returns.
