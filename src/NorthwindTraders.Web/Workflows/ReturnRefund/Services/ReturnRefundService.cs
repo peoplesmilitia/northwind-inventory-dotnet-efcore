@@ -127,6 +127,7 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
             PropertyValues? propertyValues = null;
             List<string> change = [];
 
+            // Reading the current values below, only adds detail to the message.
             try
             {
                 propertyValues = await entry.GetDatabaseValuesAsync();
@@ -138,6 +139,7 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
                     if (!Equals(before, now)) change.Add(column.Name);
                 }
             }
+            // If it fails, still report ConcurrencyConflict, just without the changed columns.
             catch (Exception)
             {
 
