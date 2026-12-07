@@ -35,9 +35,11 @@
 		}
 		catch (Exception)
 		{
+			_errorMessage = "Something went wrong loading the data. Please try again.";
 		}
 		finally
 		{
+			_isBusy = false;
 		}
 	}
 }
