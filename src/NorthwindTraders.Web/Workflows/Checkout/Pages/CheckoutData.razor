@@ -8,6 +8,16 @@
 
 <h1>Checkout Data</h1>
 
+<div class="row mb-3">
+	<div class="col-md-4">
+		<label for="productId" class="form-label">Product ID</label>
+		<input id="productId" type="number" class="form-control" @bind="_productId" min="1" />
+	</div>
+	<div class="col-md-2 d-flex align-items-end">
+		<button class="btn btn-primary" @onclick="HandleLoad" disabled="@_isBusy">Load</button>
+	</div>
+</div>
+
 @code {
 	private int _productId;
 	private CheckoutRows? _rows;
