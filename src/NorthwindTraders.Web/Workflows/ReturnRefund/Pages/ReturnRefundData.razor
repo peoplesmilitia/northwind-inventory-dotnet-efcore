@@ -12,7 +12,7 @@
     <form class="d-flex flex-column gap-1" @onsubmit="LoadOrder">
         <label for="order-num-input">Order #</label>
         <div class="d-flex flex-row gap-2">
-            <input id="order-num-input" class="border border-secondary-subtle rounded-3 w-50 p-2" type="number" placeholder="10" @bind="OrderNumber" />
+            <input id="order-num-input" min="1" class="border border-secondary-subtle rounded-3 w-50 p-2" type="number" placeholder="10" @bind="OrderNumber" />
             <button type="submit"
                     class="btn btn-primary d-inline-flex align-items-center gap-2"
                     disabled="@isLoading">
@@ -108,7 +108,7 @@
 
         order = null;
 
-        if (OrderNumber is null)
+        if (OrderNumber is null or <= 0)
         {
             errorMessage = "Please enter a valid order number.";
             return;
