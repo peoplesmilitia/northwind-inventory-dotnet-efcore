@@ -175,7 +175,8 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
         // TODO: Read the rows from the database
         Order? order = await _context.Orders
                 .Include(existingOrder => existingOrder.OrderDetails
-                        .Where(orderLines => !orderLines.IsRemoved))
+                        .Where(orderLines => !orderLines.IsRemoved)
+                        .OrderBy(orderDetail => orderDetail.ProductId))
                 .ThenInclude(orderLine => orderLine.Product)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(existingOrder => existingOrder.Id == orderId);
