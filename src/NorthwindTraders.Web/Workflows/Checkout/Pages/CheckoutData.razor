@@ -1,14 +1,9 @@
 @page "/checkout/data"
+@attribute [Authorize]
+@using NorthwindTraders.Web.Models
+@using NorthwindTraders.Web.Workflows.Checkout.Services
+@inject ICheckoutService CheckoutService
 
 <PageTitle>Checkout Data</PageTitle>
 
 <h1>Checkout Data</h1>
-<p class="text-muted">Data page: one product and the order lines that hold it, read from the database each time you load it.</p>
-
-@* TODO: Implement the data page.
-   Requirements: see "The data page" on your workflow page. *@
-
-<div class="alert alert-info">
-    <strong>Not yet implemented.</strong> This workflow is assigned to a team member.
-    See your workflow page for requirements.
-</div>
