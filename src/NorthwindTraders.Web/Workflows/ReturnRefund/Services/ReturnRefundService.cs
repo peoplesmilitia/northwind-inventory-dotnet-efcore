@@ -173,8 +173,15 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
     {
         var result = new Result<Order>();
         // TODO: Read the rows from the database
-        result.AddError(new Error("NotImplemented", "Return/refund data page not yet implemented."));
-        return result;
+        Order? order = await _context.Orders
+                .Include(existingOrder => existingOrder.OrderDetails
+                        .Where(orderLines => !orderLines.IsRemoved))
+                .AsNoTracking()
+                .FirstOrDefaultAsync(existingOrder => existingOrder.Id == orderId);
+        if (order == null)
+            return result.AddError(new Error("OrderNotFound", $"Order {orderId} does not exist"));
+        return result.WithValue(order);
+
     }
 
     // Rolls back without throwing: a failed rollback must not replace the error the catch returns.
