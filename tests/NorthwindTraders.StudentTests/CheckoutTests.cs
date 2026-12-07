@@ -20,7 +20,7 @@ public class CheckoutWorkflowTests
         // Act
         var result = await service.ProcessCheckoutAsync(customerId: 1, items);
 
-        // Assert: success, then read the committed rows through a second context
+        // Assert
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
 
@@ -33,7 +33,7 @@ public class CheckoutWorkflowTests
         Assert.NotNull(savedOrder);
         Assert.Equal(1, savedOrder!.CustomerId);
         Assert.Equal(20m, savedOrder.Subtotal); // 2 x $10.00
-        Assert.Equal(1m, savedOrder.Gst);       // 5% of $20
+        Assert.Equal(1m, savedOrder.Gst);       // 5% of $20.
         Assert.Equal(21m, savedOrder.Total);
 
         var lines = await verify.OrderDetails
@@ -43,5 +43,33 @@ public class CheckoutWorkflowTests
         Assert.Equal(1, lines[0].ProductId);
         Assert.Equal(2, lines[0].Quantity);
         Assert.Equal(10m, lines[0].UnitPrice);
+    }
+
+    [Fact]
+    public async Task ProcessCheckoutAsync_WithTooMuchQuantity_SavesNothing()
+    {
+        // Arrange
+        var (context, connection) = TestHelpers.CreateSqliteTestDbContext();
+        using var _ = connection;
+        TestHelpers.SeedProduct(context, id: 1, name: "Widget", price: 10m, stock: 2);
+        TestHelpers.SeedCustomer(context, id: 1);
+        var service = new CheckoutService(context);
+        var items = new List<CartItem> { new(1, "Widget", 10m, 99) }; // more than the 2 in stock
+
+        using var verify = TestHelpers.CreateSharedSqliteContext(connection);
+        var ordersBefore = await verify.Orders.CountAsync();
+        var linesBefore = await verify.OrderDetails.CountAsync();
+
+        // Act
+        var result = await service.ProcessCheckoutAsync(customerId: 1, items);
+
+        // Assert
+        Assert.True(result.IsFailure);
+        Assert.Contains(result.Errors, e => e.Code == "InsufficientStock");
+
+        var product = await verify.Products.AsNoTracking().FirstAsync(p => p.Id == 1);
+        Assert.Equal(2, product.UnitsInStock); // stock unchanged
+        Assert.Equal(ordersBefore, await verify.Orders.CountAsync());
+        Assert.Equal(linesBefore, await verify.OrderDetails.CountAsync());
     }
 }
