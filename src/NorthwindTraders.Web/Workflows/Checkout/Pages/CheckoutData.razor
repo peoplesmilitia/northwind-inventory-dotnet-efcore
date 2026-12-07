@@ -1,14 +1,130 @@
 @page "/checkout/data"
+@attribute [Authorize]
+@using NorthwindTraders.Web.Models
+@using NorthwindTraders.Web.Workflows.Checkout.Services
+@inject ICheckoutService CheckoutService
 
 <PageTitle>Checkout Data</PageTitle>
 
 <h1>Checkout Data</h1>
-<p class="text-muted">Data page: one product and the order lines that hold it, read from the database each time you load it.</p>
 
-@* TODO: Implement the data page.
-   Requirements: see "The data page" on your workflow page. *@
-
-<div class="alert alert-info">
-    <strong>Not yet implemented.</strong> This workflow is assigned to a team member.
-    See your workflow page for requirements.
+<div class="row mb-3">
+	<div class="col-md-4">
+		<label for="productId" class="form-label">Product ID</label>
+		<input id="productId" type="number" class="form-control" @bind="_productId" min="1" />
+	</div>
+	<div class="col-md-2 d-flex align-items-end">
+		<button class="btn btn-primary" @onclick="HandleLoad" disabled="@_isBusy">Load</button>
+	</div>
 </div>
+
+
+@if (_isBusy)
+{
+	<p>Loading...</p>
+}
+
+@if (_errorMessage is not null)
+{
+	<div class="alert alert-danger" role="alert">
+		@_errorMessage
+	</div>
+}
+
+@if (_rows is not null)
+{
+	<h2 class="h5">The product</h2>
+	<table class="table">
+		<thead>
+			<tr>
+				<th>Product</th>
+				<th>Name</th>
+				<th>In stock</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>#@_rows.Product.Id</td>
+				<td>@_rows.Product.Name</td>
+				<td>@_rows.Product.UnitsInStock</td>
+			</tr>
+		</tbody>
+	</table>
+
+	<h2 class="h5">Its order lines</h2>
+	@if (_rows.Lines.Count == 0)
+	{
+		<p class="text-muted">No order lines hold this product.</p>
+	}
+	else
+	{
+		<table class="table">
+			<thead>
+				<tr>
+					<th>Order</th>
+					<th>Customer</th>
+					<th>Qty</th>
+					<th>Subtotal</th>
+					<th>GST</th>
+					<th>Total</th>
+				</tr>
+			</thead>
+			<tbody>
+				@foreach (var line in _rows.Lines)
+				{
+					<tr>
+						<td>#@line.OrderId</td>
+						<td>@line.Order.Customer.CompanyName</td>
+						<td>@line.Quantity</td>
+						<td>@line.Order.Subtotal.ToString("C2")</td>
+						<td>@line.Order.Gst.ToString("C2")</td>
+						<td>@line.Order.Total.ToString("C2")</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}
+
+@code {
+	private int _productId;
+	private CheckoutRows? _rows;
+	private string? _errorMessage;
+	private bool _isBusy;
+
+	private async Task HandleLoad()
+	{
+		if (_productId <= 0)
+		{
+			_rows = null;
+			_errorMessage = "ProductNotFound: Product ID must be a positive number";
+			return;
+		}
+
+		_isBusy = true;
+		_errorMessage = null;
+		_rows = null;
+
+		try
+		{
+			var result = await CheckoutService.GetCheckoutDataAsync(_productId);
+
+			if (result.IsSuccess)
+			{
+				_rows = result.Value;
+			}
+			else
+			{
+				_errorMessage = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
+			}
+		}
+		catch (Exception)
+		{
+			_errorMessage = "Something went wrong loading the data. Please try again.";
+		}
+		finally
+		{
+			_isBusy = false;
+		}
+	}
+}

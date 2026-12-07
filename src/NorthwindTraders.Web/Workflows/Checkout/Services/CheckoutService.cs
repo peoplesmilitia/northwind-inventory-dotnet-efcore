@@ -144,8 +144,33 @@ public class CheckoutService(NorthwindContext context) : ICheckoutService
 	public async Task<Result<CheckoutRows>> GetCheckoutDataAsync(int productId)
 	{
 		var result = new Result<CheckoutRows>();
-		result.AddError(new Error("NotImplemented", "Checkout data page not yet implemented"));
-		return result;
+
+		try
+		{
+			var product = await _context.Products
+				.AsNoTracking()
+				.FirstOrDefaultAsync(p => p.Id == productId);
+			if (product is null)
+			{
+				result.AddError(new Error("ProductNotFound", $"Product with ID {productId} not found."));
+				return result;
+			}
+
+			var lines = await _context.OrderDetails
+				.AsNoTracking()
+				.Include(d => d.Order)
+					.ThenInclude(o => o.Customer)
+				.Where(d => d.ProductId == productId && !d.IsRemoved)
+				.OrderBy(d => d.OrderId)
+				.ToListAsync();
+
+			return result.WithValue(new CheckoutRows(product, lines));
+		}
+		catch (Exception)
+		{
+			result.AddError(new Error("DataLoadFailed", "The data could not be loaded. Please try again."));
+			return result;
+		}
 	}
 
 	private static async Task RollbackSafelyAsync(IDbContextTransaction? transaction)
