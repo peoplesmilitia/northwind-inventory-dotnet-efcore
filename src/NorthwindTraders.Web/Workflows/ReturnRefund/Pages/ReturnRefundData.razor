@@ -128,6 +128,7 @@
             else
             {
                 errorMessage = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
+                OrderNumber = null;
             }
         }
         catch (Exception)
