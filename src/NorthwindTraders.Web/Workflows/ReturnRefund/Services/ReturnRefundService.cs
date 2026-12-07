@@ -38,8 +38,8 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
         }
         // Empty order check
         var existingOrderSnapshot = await _context.Orders
-            .Include(existingOrder => existingOrder.OrderDetails)
             .AsNoTracking()
+            .Include(existingOrder => existingOrder.OrderDetails)
             .FirstOrDefaultAsync(existingOrder => existingOrder.Id == orderId);
 
         if (existingOrderSnapshot is not null)
@@ -174,11 +174,11 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
         var result = new Result<Order>();
         // TODO: Read the rows from the database
         Order? order = await _context.Orders
+                .AsNoTracking()
                 .Include(existingOrder => existingOrder.OrderDetails
                         .Where(orderLines => !orderLines.IsRemoved)
                         .OrderBy(orderDetail => orderDetail.ProductId))
                 .ThenInclude(orderLine => orderLine.Product)
-                .AsNoTracking()
                 .FirstOrDefaultAsync(existingOrder => existingOrder.Id == orderId);
         if (order == null)
             return result.AddError(new Error("OrderNotFound", $"Order {orderId} does not exist"));
