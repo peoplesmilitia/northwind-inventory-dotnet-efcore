@@ -21,14 +21,69 @@
 
 @if (_isBusy)
 {
-    <p>Loading...</p>
+	<p>Loading...</p>
 }
 
 @if (_errorMessage is not null)
 {
-    <div class="alert alert-danger" role="alert">
-        @_errorMessage
-    </div>
+	<div class="alert alert-danger" role="alert">
+		@_errorMessage
+	</div>
+}
+
+@if (_rows is not null)
+{
+	<h2 class="h5">The product</h2>
+	<table class="table">
+		<thead>
+			<tr>
+				<th>Product</th>
+				<th>Name</th>
+				<th>In stock</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>#@_rows.Product.Id</td>
+				<td>@_rows.Product.Name</td>
+				<td>@_rows.Product.UnitsInStock</td>
+			</tr>
+		</tbody>
+	</table>
+
+	<h2 class="h5">Its order lines</h2>
+	@if (_rows.Lines.Count == 0)
+	{
+		<p class="text-muted">No order lines hold this product.</p>
+	}
+	else
+	{
+		<table class="table">
+			<thead>
+				<tr>
+					<th>Order</th>
+					<th>Customer</th>
+					<th>Qty</th>
+					<th>Subtotal</th>
+					<th>GST</th>
+					<th>Total</th>
+				</tr>
+			</thead>
+			<tbody>
+				@foreach (var line in _rows.Lines)
+				{
+					<tr>
+						<td>#@line.OrderId</td>
+						<td>@line.Order.Customer.CompanyName</td>
+						<td>@line.Quantity</td>
+						<td>@line.Order.Subtotal.ToString("C2")</td>
+						<td>@line.Order.Gst.ToString("C2")</td>
+						<td>@line.Order.Total.ToString("C2")</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
 }
 
 @code {
