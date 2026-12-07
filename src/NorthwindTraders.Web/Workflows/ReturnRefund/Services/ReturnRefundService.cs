@@ -176,6 +176,7 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
         Order? order = await _context.Orders
                 .Include(existingOrder => existingOrder.OrderDetails
                         .Where(orderLines => !orderLines.IsRemoved))
+                .ThenInclude(orderLine => orderLine.Product)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(existingOrder => existingOrder.Id == orderId);
         if (order == null)
