@@ -147,7 +147,8 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
             _context.ChangeTracker.Clear();
             string message = string.Join(", ", change);
             return result.AddError(new Error("ConcurrencyConflict",
-                $"Order {orderId} was changed by another user. Change: ({message}). Nothing was saved. Reload and try again."));
+                $"Order {orderId} was changed by another user. {(string.IsNullOrEmpty(message) ? "" : $"Change: ({message}). ")}Nothing was saved. Reload and try again."));
+
         }
         catch (Exception ex)
         {
