@@ -150,13 +150,13 @@ public class ReturnRefundService(NorthwindContext context) : IReturnRefundServic
                 $"Order {orderId} was changed by another user. {(string.IsNullOrEmpty(message) ? "" : $"Change: ({message}). ")}Nothing was saved. Reload and try again."));
 
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             await RollbackSafelyAsync(transaction);
 
             _context.ChangeTracker.Clear();
 
-            return result.AddError(new Error("Internal", $"Saving the order failed: {ex.Message}"));
+            return result.AddError(new Error("Internal", $"Return failed."));
         }
 
         finally
