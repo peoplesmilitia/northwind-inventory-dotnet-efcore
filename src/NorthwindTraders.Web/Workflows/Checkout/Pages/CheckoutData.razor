@@ -18,6 +18,19 @@
 	</div>
 </div>
 
+
+@if (_isBusy)
+{
+    <p>Loading...</p>
+}
+
+@if (_errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">
+        @_errorMessage
+    </div>
+}
+
 @code {
 	private int _productId;
 	private CheckoutRows? _rows;
