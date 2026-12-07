@@ -13,4 +13,31 @@
 	private CheckoutRows? _rows;
 	private string? _errorMessage;
 	private bool _isBusy;
+
+	private async Task HandleLoad()
+	{
+		_isBusy = true;
+		_errorMessage = null;
+		_rows = null;
+
+		try
+		{
+			var result = await CheckoutService.GetCheckoutDataAsync(_productId);
+
+			if (result.IsSuccess)
+			{
+				_rows = result.Value;
+			}
+			else
+			{
+				_errorMessage = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
+			}
+		}
+		catch (Exception)
+		{
+		}
+		finally
+		{
+		}
+	}
 }
