@@ -24,7 +24,8 @@ Before the BeginTransactionAsync(), the method validates the amount, which must 
 
 DbUpdateConcurrencyException handles the situation when 2 people place a payment on the same order at the same time.
 The exception rolls back the transaction and clears any changes. It then shows the user a semantic error message from 
-the entry that "won" the race with the update.
+the entry that "won" the race with the update. It sits above the general catch because it is a more specific exception,
+so we would want to show the user specifically what happened rather than showing the default message.
 
 ## Error handling
 
@@ -51,3 +52,9 @@ $"It now shows paid {dbOrder.AmountPaid:C} and balance {dbOrder.Balance:C}."
 ## One decision
 
 *Describe one choice you made and one alternative you rejected, with the reason.*
+
+For my DbUpdateConcurrencyException, I chose to do an early return with the rollback, clear and message with the update
+if the reading of the entry is successful. Otherwise, there is just a general message also with the rollback and clear.
+
+I rejected the way the RestockService example did the DbUpdateConcurrencyException because it does not give a clear message
+and update to what the order stands at now.
