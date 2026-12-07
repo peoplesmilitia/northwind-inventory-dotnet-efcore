@@ -94,6 +94,13 @@
 
 	private async Task HandleLoad()
 	{
+		if (_productId <= 0)
+		{
+			_rows = null;
+			_errorMessage = "ProductNotFound: Product ID must be a positive number";
+			return;
+		}
+
 		_isBusy = true;
 		_errorMessage = null;
 		_rows = null;
