@@ -1,14 +1,169 @@
 @page "/checkout"
+@using NorthwindTraders.Web.Models
+@using NorthwindTraders.Web.Workflows.Checkout.Services
+@inject ICheckoutService CheckoutService
+@attribute [Authorize]
 
 <PageTitle>Checkout</PageTitle>
 
 <h1>Checkout</h1>
-<p class="text-muted">Student workflow: Create order + order details + order totals + decrement inventory in a single transaction.</p>
 
-@* TODO: Implement the checkout page.
-   Requirements: see "What it looks like" and "Build it in this order" on your workflow page. *@
-
-<div class="alert alert-info">
-    <strong>Not yet implemented.</strong> This workflow is assigned to a team member.
-    See your workflow page for requirements.
+<div class="mb-3 col-md-4">
+	<label for="customerId" class="form-label">Customer ID</label>
+	<input id="customerId" type="number" class="form-control" @bind="_customerId" min="1" />
 </div>
+
+<div class="card mb-3">
+	<div class="card-body">
+		<h2 class="h6 card-title">Add cart item</h2>
+		<div class="row g-2 align-items-end">
+			<div class="col-md-4">
+				<label for="productId" class="form-label">Product ID</label>
+				<input id="productId" type="number" class="form-control" @bind="_productId" min="1" />
+			</div>
+			<div class="col-md-4">
+				<label for="quantity" class="form-label">Qty</label>
+				<input id="quantity" type="number" class="form-control" @bind="_quantity" min="1" />
+			</div>
+			<div class="col-md-2">
+				<button class="btn btn-secondary" @onclick="AddLine" disabled="@_isBusy">Add</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+@if (_cart.Count == 0)
+{
+	<p class="text-muted">The cart is empty. Look up a product by its ID to add a line.</p>
+}
+else
+{
+	<table class="table">
+		<thead>
+			<tr>
+				<th>Product</th>
+				<th>Unit price</th>
+				<th>Qty</th>
+				<th>Remove</th>
+			</tr>
+		</thead>
+		<tbody>
+			@foreach (var item in _cart)
+			{
+				<tr>
+					<td>@item.ProductName (#@item.ProductId)</td>
+					<td>@item.UnitPrice.ToString("C2")</td>
+					<td>@item.Quantity</td>
+					<td>
+						<button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveLine(item)" disabled="@_isBusy">
+							Remove
+						</button>
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+}
+
+<button class="btn btn-primary" @onclick="HandlePlaceOrder" disabled="@_isBusy">
+	Place Order
+</button>
+
+@if (_isBusy)
+{
+	<p class="mt-3">Working...</p>
+}
+
+@if (_resultMessage is not null)
+{
+	<div class="alert @(_isSuccess ? "alert-success" : "alert-danger") mt-3" role="alert">
+		@_resultMessage
+	</div>
+}
+
+@code {
+	private int _customerId;
+	private int _productId;
+	private int _quantity = 1;
+
+	private readonly List<CartItem> _cart = new();
+
+	private bool _isBusy;
+	private bool _isSuccess;
+	private string? _resultMessage;
+
+	private async Task AddLine()
+	{
+		_isBusy = true;
+		_resultMessage = null;
+
+		try
+		{
+			// Look the product up by ID, name and price will come from database to avoid tampering from user
+			var result = await CheckoutService.GetCheckoutDataAsync(_productId);
+
+			if (result.IsSuccess)
+			{
+				var product = result.Value!.Product;
+				// No checks on quantity or duplicates here on purpose
+				_cart.Add(new CartItem(product.Id, product.Name, product.UnitPrice, _quantity));
+				_productId = 0;
+				_quantity = 1;
+			}
+			else
+			{
+				_isSuccess = false;
+				_resultMessage = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
+			}
+		}
+		catch (Exception)
+		{
+			_isSuccess = false;
+			_resultMessage = "Something went wrong looking up that product, please try again";
+		}
+		finally
+		{
+			_isBusy = false;
+		}
+	}
+
+	private void RemoveLine(CartItem item)
+	{
+		_cart.Remove(item);
+		_resultMessage = "Something went wrong looking up that product, please try again";
+	}
+
+	private async Task HandlePlaceOrder()
+	{
+		_isBusy = true;
+		_resultMessage = null;
+
+		try
+		{
+			var result = await CheckoutService.ProcessCheckoutAsync(_customerId, _cart);
+
+			if (result.IsSuccess)
+			{
+				var order = result.Value!;
+				_isSuccess = true;
+				_resultMessage = $"Order #{order.Id} placed. {order.OrderDetails.Count} line(s): "
+					+ $"subtotal {order.Subtotal:C2}, GST {order.Gst:C2}, total {order.Total:C2}.";
+				_cart.Clear();
+			}
+			else
+			{
+				_isSuccess = false;
+				_resultMessage = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
+			}
+		}
+		catch (Exception)
+		{
+			_isSuccess = false;
+			_resultMessage = "Something went wrong and the order was not placed. Please try again.";
+		}
+		finally
+		{
+			_isBusy = false;
+		}
+	}
+}
