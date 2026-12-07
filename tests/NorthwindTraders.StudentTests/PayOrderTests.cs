@@ -45,6 +45,7 @@ namespace NorthwindTraders.StudentTests
             using var verify = TestHelpers.CreateSharedSqliteContext(connection);
             var order = await verify.Orders.Include(o => o.Payments).SingleAsync(o => o.Id == 7);
             Assert.Equal(0.00m, order.AmountPaid);
+            Assert.Empty(order.Payments);
         }
 
         // Based on PayOrderAsync_WithConcurrentModification_ReturnsConcurrencyError visible test
@@ -73,6 +74,7 @@ namespace NorthwindTraders.StudentTests
             Assert.Contains(result.Errors, e => e.Code == "ConcurrencyConflict");
             using var verify = TestHelpers.CreateSharedSqliteContext(connection);
             Assert.Equal(100.00m, (await verify.Orders.FindAsync(7))!.AmountPaid);
+            Assert.False(result.IsSuccess);
         }
     }
 }
