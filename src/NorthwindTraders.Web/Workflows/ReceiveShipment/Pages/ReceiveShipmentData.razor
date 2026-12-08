@@ -1,4 +1,9 @@
 @page "/receive-shipment/data"
+@attribute [Authorize]
+@using BYSResults
+@using NorthwindTraders.Web.Models
+@using NorthwindTraders.Web.Workflows.ReceiveShipment.Services
+@inject IReceiveShipmentService ReceiveShipmentService
 
 <PageTitle>Receive Shipment Data</PageTitle>
 
@@ -8,7 +13,112 @@
 @* TODO: Implement the data page.
    Requirements: see "The data page" on your workflow page. *@
 
-<div class="alert alert-info">
-    <strong>Not yet implemented.</strong> This workflow is assigned to a team member.
-    See your workflow page for requirements.
+<div class="row g-2 align-items-end mb-3">
+    <div class="col-md-4">
+        <label for="productId" class="form-label">Product ID</label>
+        <input id="productId" type="number" class="form-control" @bind="_productId" min="1" />
+    </div>
+    <div class="col-md-2">
+        <button type="button" class="btn btn-primary" @onclick="LoadData" disabled="@_isLoading">Load</button>
+    </div>
 </div>
+
+@if (_isLoading)
+{
+    <p>Loading...</p>
+}
+
+@if (_errorMessage != null)
+{
+    <div class="alert alert-danger" role="alert">@_errorMessage</div>
+}
+
+@if (_rows != null)
+{
+    <h2 class="h5">The product</h2>
+    <table class="table mb-4">
+        <thead>
+            <tr>
+                <th>Product #</th>
+                <th>Name</th>
+                <th>Supplier</th>
+                <th>In stock</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>#@_rows.Product.Id</td>
+                <td>@_rows.Product.Name</td>
+                <td>@_rows.Product.Supplier?.CompanyName</td>
+                <td>@_rows.Product.UnitsInStock</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 class="h5">Its shipment lines</h2>
+    @if (_rows.Lines.Count == 0)
+    {
+        <p class="text-muted">No shipment lines hold this product.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Shipment #</th>
+                    <th>Supplier</th>
+                    <th>Received</th>
+                    <th>Qty</th>
+                    <th>Unit cost</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (ShipmentLine line in _rows.Lines)
+                {
+                    <tr>
+                        <td>#@line.ShipmentId</td>
+                        <td>@line.Shipment?.Supplier?.CompanyName</td>
+                        <td>@line.Shipment?.ReceivedDate.ToString("yyyy-MM-dd")</td>
+                        <td>@line.Quantity</td>
+                        <td>$@line.UnitCost.ToString("F2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    private int _productId;
+    private ShipmentRows? _rows;
+    private string? _errorMessage;
+    private bool _isLoading;
+
+    private async Task LoadData()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+        _rows = null;
+
+        try
+        {
+            Result<ShipmentRows> result = await ReceiveShipmentService.GetShipmentDataAsync(_productId);
+            if (result.IsSuccess && result.Value != null)
+            {
+                _rows = result.Value;
+            }
+            else
+            {
+                _errorMessage = string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Message}"));
+            }
+        }
+        catch (Exception)
+        {
+            _errorMessage = "Something went wrong loading the data. Please try again.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}

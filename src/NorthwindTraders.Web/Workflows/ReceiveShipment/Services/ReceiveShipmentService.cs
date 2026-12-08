@@ -103,6 +103,8 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
         }
         catch (DbUpdateConcurrencyException ex)
         {
+            await RollbackSafelyAsync(transaction);
+
             var conflictMessage = "A product in this shipment was modified by another user. Reload and try again.";
 
             try
@@ -130,7 +132,6 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
             {
             }
 
-            await RollbackSafelyAsync(transaction);
             _context.ChangeTracker.Clear();
             result.AddError(new Error("ConcurrencyConflict", conflictMessage));
             return result;
@@ -160,8 +161,27 @@ public class ReceiveShipmentService(NorthwindContext context) : IReceiveShipment
     {
         var result = new Result<ShipmentRows>();
         // TODO: Read the rows from the database
-        result.AddError(new Error("NotImplemented", "Receive shipment data page not yet implemented."));
-        return result;
+
+        var product = await _context.Products
+            .AsNoTracking()
+            .Include(p => p.Supplier)
+            .FirstOrDefaultAsync(p => p.Id == productId);
+
+        if (product == null)
+        {
+            result.AddError(new Error("ProductNotFound", $"No product exists with ID {productId}."));
+            return result;
+        }
+
+        var lines = await _context.ShipmentLines
+            .AsNoTracking()
+            .Include(l => l.Shipment)
+                .ThenInclude(s => s!.Supplier)
+            .Where(l => l.ProductId == productId)
+            .OrderBy(l => l.ShipmentId)
+            .ToListAsync();
+
+        return result.WithValue(new ShipmentRows(product, lines));
     }
 
     private static async Task RollbackSafelyAsync(IDbContextTransaction? transaction)
