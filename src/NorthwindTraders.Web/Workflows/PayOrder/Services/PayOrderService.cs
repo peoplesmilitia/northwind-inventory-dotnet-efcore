@@ -99,7 +99,7 @@ public class PayOrderService(NorthwindContext context) : IPayOrderService
             await RollbackSafelyAsync(transaction);
             _context.ChangeTracker.Clear();
             result.AddError(new Error("ConcurrencyConflict",
-                "Another user modified this product. Please reload and try again."));
+                "Another user modified this order. Please reload and try again."));
             return result;
         }
         catch (Exception)
