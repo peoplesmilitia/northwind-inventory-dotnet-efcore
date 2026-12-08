@@ -21,11 +21,11 @@ The SQLite database is created automatically on first run with seed data (30 pro
 
 | Student | Workflow | Folder |
 |---------|----------|--------|
-| [Name] | Checkout | `Workflows/Checkout/` |
-| [Name] | Return/Refund | `Workflows/ReturnRefund/` |
-| [Name] | Receive Shipment | `Workflows/ReceiveShipment/` |
+| [Sukhman] | Checkout | `Workflows/Checkout/` |
+| [Adam] | Return/Refund | `Workflows/ReturnRefund/` |
+| [Aviral] | Receive Shipment | `Workflows/ReceiveShipment/` |
 | [Name] | Amend Order | `Workflows/AmendOrder/` |
-| [Name] | Pay Order | `Workflows/PayOrder/` |
+| [Aidan] | Pay Order | `Workflows/PayOrder/` |
 
 Your workflow is yours for the whole lab. Your **branches are not**: make one short branch per task (`feature/checkout-transaction`, `test/checkout-rollback`), merge it through a pull request, delete it, and branch again from an updated `main`. See *YOUR-FIRST-PR.md*, Step 2.
 
