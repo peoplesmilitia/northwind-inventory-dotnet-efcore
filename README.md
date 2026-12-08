@@ -1,4 +1,4 @@
-# NorthwindTraders — Team [Team Name]
+# NorthwindTraders — Team 1 [Team Name]
 
 > **Everything you need for this lab is in Brightspace.**
 >
@@ -22,7 +22,7 @@ The SQLite database is created automatically on first run with seed data (30 pro
 | Student | Workflow | Folder |
 |---------|----------|--------|
 | [Sukhman] | Checkout | `Workflows/Checkout/` |
-| [Adam] | Return/Refund | `Workflows/ReturnRefund/` |
+| [] | Return/Refund | `Workflows/ReturnRefund/` |
 | [Aviral] | Receive Shipment | `Workflows/ReceiveShipment/` |
 | [Name] | Amend Order | `Workflows/AmendOrder/` |
 | [Aidan] | Pay Order | `Workflows/PayOrder/` |
