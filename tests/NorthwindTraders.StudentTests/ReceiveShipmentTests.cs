@@ -1,5 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using NorthwindTraders.Web.Workflows.ReceiveShipment.Services;
+﻿using NorthwindTraders.Web.Workflows.ReceiveShipment.Services;
 
 namespace NorthwindTraders.StudentTests;
 
