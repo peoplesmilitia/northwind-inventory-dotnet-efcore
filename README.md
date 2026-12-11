@@ -70,10 +70,15 @@ Two things follow from that:
 
 ### What went well
 
-- **Communication:** The team communicated well throughout the lab, and everyone finished their work on time
-- **Pull request workflow:** We followed the one-branch-per-task workflow (`feature/`, `test/`, `docs/`, `refactor/`, `fix/`) and merged everything. PRs were small, so they were quick to review and merge
-- **Code review:** Review feedback was helpful and encouraging, and it led to real
-
+- **Communication:**
+  - The team communicated well throughout the lab, and everyone finished their work on time
+  - Team agreed upon deadline of Dec10 which was defeated 2 days early.
+    
+- **Pull request workflow:**
+  - We followed the one-branch-per-task workflow (`feature/`, `test/`, `docs/`, `refactor/`, `fix/`) and merged everything. PRs were small, so they were quick to review and merge
+- **Code review:**
+  - Review feedback was helpful and encouraging, and it led to real
+  - Comprehensive reviews were provided. Example PR #14, have two reviews, where a member requested to change the ui to match it to spec.
 ### What to improve
 
 - **Git identity:** Adam (Me) and Sukhman show up under two different names in the commit history. Next time, everyone should set at the start `git config --global user.name` and `user.email` to match their GitHub account
