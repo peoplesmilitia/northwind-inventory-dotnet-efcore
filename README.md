@@ -1,4 +1,4 @@
-# NorthwindTraders — Team 1 [Team Name]
+# NorthwindTraders — Team 1 The Rogues
 
 > **Everything you need for this lab is in Brightspace.**
 >
@@ -21,11 +21,11 @@ The SQLite database is created automatically on first run with seed data (30 pro
 
 | Student | Workflow | Folder |
 |---------|----------|--------|
-| [Sukhman] | Checkout | `Workflows/Checkout/` |
-| [Adam] | Return/Refund | `Workflows/ReturnRefund/` |
-| [Aviral] | Receive Shipment | `Workflows/ReceiveShipment/` |
+| Adam | Checkout | `Workflows/Checkout/` |
+| Sukhman | Return/Refund | `Workflows/ReturnRefund/` |
+| Aviral | Receive Shipment | `Workflows/ReceiveShipment/` |
 | [Name] | Amend Order | `Workflows/AmendOrder/` |
-| [Aidan] | Pay Order | `Workflows/PayOrder/` |
+| Aidan | Pay Order | `Workflows/PayOrder/` |
 
 Your workflow is yours for the whole lab. Your **branches are not**: make one short branch per task (`feature/checkout-transaction`, `test/checkout-rollback`), merge it through a pull request, delete it, and branch again from an updated `main`. See *YOUR-FIRST-PR.md*, Step 2.
 
@@ -70,8 +70,10 @@ Two things follow from that:
 
 ### What went well
 
-[Team reflection]
+- **Communication:** The team communicated well throughout the lab, and everyone finished their work on time
+- **Pull request workflow:** We followed the one-branch-per-task workflow (`feature/`, `test/`, `docs/`, `refactor/`, `fix/`) and merged everything. PRs were small, so they were quick to review and merge
+- **Code review:** Review feedback was helpful and encouraging, and it led to real
 
 ### What to improve
 
-[Team reflection]
+- **Git identity:** Adam (Me) and Sukhman show up under two different names in the commit history. Next time, everyone should set at the start `git config --global user.name` and `user.email` to match their GitHub account
