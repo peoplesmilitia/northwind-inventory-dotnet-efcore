@@ -21,8 +21,8 @@ The SQLite database is created automatically on first run with seed data (30 pro
 
 | Student | Workflow | Folder |
 |---------|----------|--------|
-| Sukhman | Checkout | `Workflows/Checkout/` |
-| Adam | Return/Refund | `Workflows/ReturnRefund/` |
+| Adam | Checkout | `Workflows/Checkout/` |
+| Sukhman | Return/Refund | `Workflows/ReturnRefund/` |
 | Aviral | Receive Shipment | `Workflows/ReceiveShipment/` |
 | [Name] | Amend Order | `Workflows/AmendOrder/` |
 | Aidan | Pay Order | `Workflows/PayOrder/` |
