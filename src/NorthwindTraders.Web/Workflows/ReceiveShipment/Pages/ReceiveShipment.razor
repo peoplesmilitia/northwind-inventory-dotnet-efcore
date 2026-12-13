@@ -19,19 +19,15 @@
 </div>
 
 <div class="row g-2 align-items-end mb-3">
-    <div class="col-md-3">
+    <div class="col-md-4">
         <label for="productId" class="form-label">Product #</label>
         <input id="productId" type="number" class="form-control" @bind="_productId" min="1" />
     </div>
-    <div class="col-md-3">
-        <label for="productName" class="form-label">Product Name</label>
-        <input id="productName" type="text" class="form-control" @bind="_productName" />
-    </div>
-    <div class="col-md-3">
+    <div class="col-md-4">
         <label for="quantity" class="form-label">Quantity</label>
         <input id="quantity" type="number" class="form-control" @bind="_quantity" min="1" />
     </div>
-    <div class="col-md-3">
+    <div class="col-md-4">
         <label for="unitCost" class="form-label">Unit Cost</label>
         <input id="unitCost" type="number" class="form-control" @bind="_unitCost" step="0.01" min="0.01" />
     </div>
@@ -102,7 +98,6 @@ else if (_result != null)
 @code {
     private int _supplierId;
     private int _productId;
-    private string _productName = "";
     private int _quantity = 1;
     private decimal _unitCost;
     private List<ShipmentItem> _items = new List<ShipmentItem>();
@@ -114,9 +109,8 @@ else if (_result != null)
     {
         _result = null;
         _exceptionMessage = null;
-        _items.Add(new ShipmentItem(_productId, _productName, _quantity, _unitCost));
+        _items.Add(new ShipmentItem(_productId, _quantity, _unitCost));
         _productId = 0;
-        _productName = "";
         _quantity = 1;
         _unitCost = 0;
     }
