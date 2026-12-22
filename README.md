@@ -1,4 +1,4 @@
-# NorthwindTraders
+# NorthwindTraders — Team 1 The Rogues
 
 A collaborative OLTP e-commerce and inventory management application built with .NET and Entity Framework Core. The solution is organized around five core transactional workflows backed by SQLite and automated test suites.
 
@@ -31,3 +31,13 @@ Open **Test Explorer** in Visual Studio (`Test > Test Explorer`, or `Ctrl+E, T`)
 * **`NorthwindTraders.StudentTests`** — Team-authored unit and edge-case tests.
 
 To run all tests across both projects, select **Run All Tests** (`Ctrl+R, A`) in Test Explorer. GitHub Actions CI automatically runs the full test suite on every push and pull request.
+
+## Retrospective
+
+### What went well
+* **Communication:** The team stayed aligned throughout development and hit the internal deadline two days early.
+* **Pull request workflow:** Used a one-branch-per-task workflow (`feature/`, `test/`, `docs/`, `refactor/`, `fix/`), keeping PRs small and fast to review and merge.
+* **Code review:** Provided thorough, constructive reviews—for example, PR #14 received two reviews catching a UI alignment update.
+
+### What to improve
+* **Git identity:** Configure `git config --global user.name` and `user.email` to match GitHub accounts from the start so commits stay attributed to a single author.
