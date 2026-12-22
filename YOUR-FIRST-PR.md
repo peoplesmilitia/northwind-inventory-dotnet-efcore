@@ -1,21 +1,17 @@
-# Your First Pull Request
+# Contributing & Pull Request Workflow
 
-This guide walks you through the Git workflow for this lab. Every code change enters the main branch through a Pull Request (PR) with at least one review.
+This guide walks through the Git workflow for this repository. Every code change enters the `main` branch through a Pull Request (PR) with at least one review.
 
 ## 1. Clone the Repository
 
 ```bash
 git clone <repo-url>
-cd <repo-folder>   # the folder git just created, named after your team's repo
+cd <repo-folder>
 ```
 
-## 2. Create a Branch for ONE Task
+## 2. Create a Branch for One Task
 
-**A branch is for one task, not for your whole workflow.** Do not build all of Checkout on one
-branch and merge it at the end. Split your workflow into small tasks. Each task gets its own branch
-and its own pull request, and it is merged in a day or two.
-
-Start every branch from an up-to-date `main`:
+Each branch should cover a single task rather than an entire workflow. Start every branch from an up-to-date `main`:
 
 ```bash
 git checkout main
@@ -23,35 +19,33 @@ git pull
 git checkout -b feature/checkout-transaction
 ```
 
-Name the branch after the task. Use a type prefix, then lowercase words joined by hyphens:
+Name the branch after the task using a type prefix and lowercase hyphenated words:
 
 | Task | Branch |
-|------|--------|
+| :--- | :--- |
 | Checkout service: the transaction and its rollback | `feature/checkout-transaction` |
 | Concurrency handling for stock updates | `feature/checkout-concurrency` |
 | The Checkout page | `feature/checkout-page` |
-| Tests for commit, rollback and conflict | `test/checkout-rollback` |
+| Tests for commit, rollback, and conflict | `test/checkout-rollback` |
 
-Why small branches: small pull requests are fast to review, your work reaches `main` early so
-teammates build on it, and conflicts on shared tables and files stay small.
+Keeping branches small makes pull requests faster to review, gets work merged into `main` earlier, and reduces merge conflicts on shared tables and files.
 
 ## 3. Make Your Changes
 
-Work in your workflow's folder:
-- Service: `src/NorthwindTraders.Web/Workflows/Checkout/Services/CheckoutService.cs`
-- Page: `src/NorthwindTraders.Web/Workflows/Checkout/Pages/Checkout.razor`
+Work in your workflow's folder, for example:
+* Service: `src/NorthwindTraders.Web/Workflows/Checkout/Services/CheckoutService.cs`
+* Page: `src/NorthwindTraders.Web/Workflows/Checkout/Pages/Checkout.razor`
 
-On a task branch, change **only what this task needs**. Commit frequently with descriptive messages:
+Change only what the task needs and commit frequently with descriptive messages:
+
 ```bash
 git add src/NorthwindTraders.Web/Workflows/Checkout/Services/CheckoutService.cs
 git commit -m "feat: wrap checkout in a single transaction"
-# Make your next change to the file, then stage and commit it
 git add src/NorthwindTraders.Web/Workflows/Checkout/Services/CheckoutService.cs
 git commit -m "feat: roll back and clear the tracker when checkout fails"
 ```
 
-Concurrency, the page and the tests are **different tasks**, on their own branches after this one
-is merged.
+Keep concurrency handling, UI pages, and tests on their own separate branches after the service change is merged.
 
 ## 4. Push Your Branch
 
@@ -61,54 +55,51 @@ git push -u origin feature/checkout-transaction
 
 ## 5. Create a Pull Request
 
-1. Go to the repository on GitHub
-2. Click "Compare & pull request"
-3. Write a description of **this task only**:
-   - What this branch adds (for example: the checkout transaction and its rollback)
-   - How to test it
-4. Request a teammate's review
+1. Go to the repository on GitHub.
+2. Click **Compare & pull request**.
+3. Write a concise description covering:
+   * What this branch adds (e.g., the checkout transaction and its rollback)
+   * How to test it
+4. Request a teammate's review.
 
 ## 6. Review a Teammate's PR
 
-When a teammate creates a PR:
+When reviewing a pull request:
 
-1. Go to their PR on GitHub
-2. Click the **Files changed** tab
-3. Review their code -- look for:
-   - **Transaction scope:** Are the correct operations wrapped together?
-   - **Concurrency handling:** Is `DbUpdateConcurrencyException` caught and handled?
-   - **BYSResult usage:** Does the service return proper success/failure results?
-   - **Rollback behavior:** Does a failure path leave the database unchanged?
-   - **Test coverage:** Are commit, rollback, and concurrency scenarios tested?
-4. Leave at least one substantive comment about the transaction design
-5. Click **"Review changes"** and select **Approve** (or **Request changes** if needed)
+1. Open the PR on GitHub and go to the **Files changed** tab.
+2. Check for:
+   * **Transaction scope:** Are the right operations wrapped together?
+   * **Concurrency handling:** Is `DbUpdateConcurrencyException` caught and handled?
+   * **BYSResult usage:** Does the service return proper success/failure results?
+   * **Rollback behavior:** Does a failure path leave the database unchanged?
+   * **Test coverage:** Are commit, rollback, and concurrency scenarios tested?
+3. Leave substantive feedback on the transaction design.
+4. Click **Review changes** and select **Approve** (or **Request changes** if updates are needed).
 
 ## 7. Merge After Review
 
-After approval:
-1. Click "Merge pull request" and keep "Create a merge commit" (the default). Do not choose "Squash and merge": it collapses your commits into one, and your commit history is part of your mark.
-2. Delete the branch
-3. Locally, switch back to `main`, run `git pull`, and go back to **Step 2** for your next task.
-   Never keep working on a branch after it has been merged.
+1. Click **Merge pull request** and keep **Create a merge commit** (the default) to preserve commit history.
+2. Delete the merged branch.
+3. Locally, switch back to `main`, run `git pull`, and return to **Step 2** for the next task.
 
 ## Common Issues
 
 ### Merge Conflicts
-If your branch conflicts with main:
+If your branch conflicts with `main`:
+
 ```bash
 git fetch origin
 git merge origin/main
-# Resolve conflicts, then commit
 ```
 
+Resolve any conflicts, then commit the merge.
+
 ### CI Failing
-Check the GitHub Actions tab. Common causes:
-- Build errors (missing using statements, wrong namespaces)
-- Test failures (your implementation does not match the expected behavior)
-- Most tests stay red until the lab is finished, so a red check does not stop you requesting review. Reviewers judge the code, not the checkmark (see `README.md`)
+Check the **Actions** tab on GitHub for details. Common causes include:
+* Build errors (missing `using` statements, wrong namespaces)
+* Test failures where the implementation does not yet match the expected behavior
 
 ### Concurrency Conflicts in Shared Tables
-Multiple workflows access the Products table. Coordinate with teammates:
-- Use different products in your test data
-- Expect `DbUpdateConcurrencyException` when modifying shared rows
-- This is realistic and expected behavior in OLTP systems
+Multiple workflows access the `Products` table:
+* Use different products in your test data where possible
+* Expect `DbUpdateConcurrencyException` when modifying shared rows
