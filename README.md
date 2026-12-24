@@ -22,7 +22,7 @@ Record a supplier shipment—creating the shipment header, shipment lines, and i
 Query and verify persisted shipment lines for a given product directly from the database.
 
 <p align="center">
-  <img src="screenshots/Receive_Shipment_Data.png?v=2" alt="NorthwindTraders Receive Shipment Data" width="800" />
+  <img src="screenshots/Receive_Shipment_Data_v2.png" alt="NorthwindTraders Receive Shipment Data" width="800" />
 </p>
 
 ## Workflows
