@@ -39,6 +39,17 @@ Query and verify persisted shipment lines for a given product directly from the 
 - Wrote unit and integration tests for shipment receiving in `tests/NorthwindTraders.StudentTests/`.
 - Collaborated using a short-lived branch-per-task workflow (`feature/`, `test/`, `fix/`, `refactor/`, `docs/`), pull request reviews, and GitHub Actions CI.
 
+## Team & Collaboration
+Built collaboratively by **Team 1 The Rogues** using a short-lived branch-per-task workflow (`feature/`, `test/`, `docs/`, `refactor/`, `fix/`), small peer-reviewed pull requests, and GitHub Actions CI. The team finished two days ahead of the December 10 deadline.
+
+| Team Member | Workflow | Folder |
+| :--- | :--- | :--- |
+| **Aviral** *(Me)* | **Receive Shipment** | `Workflows/ReceiveShipment/` |
+| Adam | Checkout | `Workflows/Checkout/` |
+| Sukhman | Return/Refund | `Workflows/ReturnRefund/` |
+| Aidan | Pay Order | `Workflows/PayOrder/` |
+| — | Amend Order | `Workflows/AmendOrder/` |
+
 ## Setup
 1. Clone the repository:
    ```bash
